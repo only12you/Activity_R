@@ -623,6 +623,27 @@ html body #ti2 input.i:not([type=checkbox]):not([type=radio]):not([type=file]){f
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Activity">
+
+<style id="activity-ai-style">
+#act-ai-open{position:fixed;right:max(16px,calc((100vw - 560px)/2 + 16px));bottom:calc(82px + env(safe-area-inset-bottom));z-index:50;background:#263b32;color:#fff;border:0;border-radius:999px;padding:12px 17px;font-weight:750;box-shadow:0 5px 18px rgba(20,40,30,.22);display:flex;align-items:center;gap:7px}
+#act-ai-panel{position:fixed;inset:0;z-index:100;background:rgba(10,18,24,.48);display:none;align-items:flex-end;justify-content:center}
+#act-ai-panel.on{display:flex}
+#act-ai-sheet{width:min(100%,560px);max-height:91dvh;overflow:auto;background:var(--cd,#fff);color:var(--tx,#1d2733);border-radius:22px 22px 0 0;padding:17px 16px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+.act-ai-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.act-ai-head strong{font-size:18px}
+.act-ai-close{font-size:24px;padding:0 7px;color:var(--mu,#7c879b)}
+.act-ai-note{font-size:12px;color:var(--mu,#7c879b);line-height:1.5;margin:4px 0 12px}
+.act-ai-label{display:block;font-size:12px;font-weight:700;color:var(--mu,#7c879b);margin:12px 0 5px}
+.act-ai-select,.act-ai-area{width:100%;border:1px solid var(--ln,#e3e7ef);border-radius:11px;background:var(--in,#f5f7fb);color:var(--tx,#1d2733);font:inherit;padding:10px}
+.act-ai-area{min-height:130px;resize:vertical;font-size:13px;line-height:1.5}
+.act-ai-area.response{min-height:105px}
+.act-ai-actions{display:flex;gap:8px;margin-top:8px}
+.act-ai-actions button{flex:1;padding:11px;border-radius:11px;background:var(--in,#f5f7fb);border:1px solid var(--ln,#e3e7ef);font-weight:700;font-size:13px}
+.act-ai-actions button.primary{background:var(--ac,#3f8f6f);border-color:var(--ac,#3f8f6f);color:#fff}
+.act-ai-status{font-size:12px;color:var(--ac,#3f8f6f);min-height:18px;margin-top:7px}
+@media(min-width:561px){#act-ai-panel{align-items:center}#act-ai-sheet{border-radius:22px;max-height:85vh}}
+</style>
+
 </head><body>
 <div class="hd"><div class="lg"><i></i></div><div><h1>Activity 보고서</h1><p>활동 보고서를 작성하고 관리하세요</p></div><div class="ic"><span class="bl2"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 1 1 12 0v6l2 2H4zM10 21h4"/></svg></span><span class="bl2" data-db="db" role="button" aria-label="DB 관리"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18"/></svg></span></div></div>
 <div class="row" id="gt"></div><div class="row" id="sc"></div>
@@ -633,6 +654,36 @@ html body #ti2 input.i:not([type=checkbox]):not([type=radio]):not([type=file]){f
 <div id="md" hidden><div class="mh"><span>보고서 미리보기</span><button data-a="cl">닫기</button></div><div class="sheet" id="sh"></div></div>
 <div id="an" hidden><div class="mh"><span>공정 분석</span><button data-a="ac">닫기</button></div><div class="anb" id="anb"></div></div>
 <div id="ts" hidden></div>
+
+<button id="act-ai-open" type="button" aria-label="AI 도우미 열기">✦ AI 도우미</button>
+<div id="act-ai-panel" aria-hidden="true">
+ <section id="act-ai-sheet" role="dialog" aria-modal="true" aria-label="AI 도우미">
+  <div class="act-ai-head"><strong>Activity AI 도우미</strong><button class="act-ai-close" id="act-ai-close" type="button" aria-label="닫기">×</button></div>
+  <p class="act-ai-note">현재 선택한 Activity의 입력 내용을 바탕으로 AI 요청문을 만듭니다. 요청문을 복사해 ChatGPT에 붙여넣고, 받은 답변을 아래에 붙여넣으면 기존 보고서에 반영할 수 있습니다.</p>
+  <label class="act-ai-label" for="act-ai-task">AI 작업 선택</label>
+  <select class="act-ai-select" id="act-ai-task">
+   <option value="classify">Activity 분류 및 입력항목 추천</option>
+   <option value="report">보고서 문장 정리 및 보완</option>
+   <option value="sales">도료 영업기회 분석 및 다음 행동 제안</option>
+   <option value="source">공사·입찰 자료 사실 추출</option>
+  </select>
+  <label class="act-ai-label" for="act-ai-extra">추가 자료 또는 요청사항 (선택)</label>
+  <textarea class="act-ai-area" id="act-ai-extra" placeholder="공고문, 상담 메모, 현장 정보 등을 붙여넣으세요."></textarea>
+  <div class="act-ai-actions"><button type="button" id="act-ai-build" class="primary">현재 내용으로 AI 요청문 만들기</button></div>
+  <label class="act-ai-label" for="act-ai-prompt">AI 요청문</label>
+  <textarea class="act-ai-area" id="act-ai-prompt" placeholder="AI 요청문이 여기에 생성됩니다."></textarea>
+  <div class="act-ai-actions"><button type="button" id="act-ai-copy" class="primary">요청문 복사</button><button type="button" id="act-ai-clear">초기화</button></div>
+  <label class="act-ai-label" for="act-ai-response">ChatGPT 답변 붙여넣기</label>
+  <textarea class="act-ai-area response" id="act-ai-response" placeholder="ChatGPT가 작성한 답변을 붙여넣으세요."></textarea>
+  <label class="act-ai-label" for="act-ai-dest">답변을 반영할 위치</label>
+  <select class="act-ai-select" id="act-ai-dest">
+   <option value="p">진행사항에 추가</option><option value="q">예정사항에 추가</option><option value="r">지원요청에 추가</option>
+  </select>
+  <div class="act-ai-actions"><button type="button" id="act-ai-apply" class="primary">현재 Activity에 답변 추가</button></div>
+  <div class="act-ai-status" id="act-ai-status" role="status"></div>
+ </section>
+</div>
+
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
@@ -2069,6 +2120,77 @@ function obOcr(btn,d,b){busy=0;S.obm=1;S.obt=1;render();toast('이 화면에서�
 function obSub(d){return `<div class="obm"><div class="obr"><label class="obb">${CAM}사진 선택<input type="file" accept="image/*" hidden data-k="ob"></label><button type="button" class="obb ${S.obt?'on':''}" data-a="obt">${PEN}텍스트 입력</button></div>${S.obt?`<div class="obt"><textarea class="i" rows="5" data-k="obx" placeholder="개요판 내용을 붙여넣거나 입력하세요&#10;예) 공사명 : OO 신축공사&#10;공사위치 : 울산광역시 …&#10;시공자 : OO건설(주)&#10;공사기간 : 2024.10.01 ~ 2027.03.31&#10;규모 : 지하 2층, 지상 25층 / 세대수 : 300세대">${esc(S.obv||'')}</textarea><button type="button" class="obf" data-a="obf">텍스트로 채우기</button></div>`:''}${S.obt?'<p class="obn"><b>아이폰</b>: 입력창을 길게 눌러 <b>[텍스트 스캔]</b> → 개요판을 카메라로 비추고 <b>[삽입]</b> → [텍스트로 채우기]<br><b>사진 앱</b>: 개요판 사진의 글자를 길게 눌러 복사 → 여기에 붙여넣기<br><b>안드로이드</b>: Google 렌즈로 텍스트 복사 → 붙여넣기</p>':''}</div>`}
 function obTxt(d,b){const t=String(S.obv||'').trim();if(!t){toast('개요판 내용을 입력하세요');return}const r=obParse(t),n=obApply(d,b,r);toast(n?`${n}개 항목을 채웠습니다. 내용을 확인해 주세요`:'채울 항목을 찾지 못했습니다. "공사명 : …" 처럼 항목명과 값을 함께 적어 주세요')}
 
+
+
+/* ===== AI 도우미: 외부 AI 요청문 생성/답변 반영 (API 키 없이 안전하게 동작) ===== */
+(function(){
+ const byId=id=>document.getElementById(id);
+ const panel=byId('act-ai-panel'),status=byId('act-ai-status');
+ const say=m=>{if(status)status.textContent=m};
+ const open=()=>{panel.classList.add('on');panel.setAttribute('aria-hidden','false');say('현재 선택한 Activity 내용을 읽을 준비가 되었습니다.')};
+ const close=()=>{panel.classList.remove('on');panel.setAttribute('aria-hidden','true')};
+ byId('act-ai-open').addEventListener('click',open);
+ byId('act-ai-close').addEventListener('click',close);
+ panel.addEventListener('click',e=>{if(e.target===panel)close()});
+ function currentText(){
+  const c=cur(),d=dat(c.f),parts=[];
+  parts.push('현재 Activity: '+ttl(c));
+  parts.push('분류: '+c.g.id+'. '+c.g.n+' / 양식: '+c.f.o+' ('+c.f.code+')');
+  c.f.bl.forEach((b,bi)=>{
+   parts.push('\n['+(bi+1)+'] '+b.t);
+   if(b.k==='kv'){
+    (b.f||[]).forEach((x,i)=>{const v=d.v[bi+'.'+i];if(v!==undefined&&String(v).trim())parts.push(x.g+' / '+x.l+': '+v)});
+   }else if(b.k==='grid'){
+    const rows=eg(b,bi,d);
+    b.rows.forEach((name,ri)=>{const vals=(rows[ri]||[]).map((v,ci)=>b.cols[ci].l+': '+(v||'')).filter(x=>!/:\s*$/.test(x));if(vals.length)parts.push(name+' — '+vals.join(' / '))});
+   }else{
+    el(b,bi,d).forEach((r,ri)=>{const vals=(r||[]).map((v,ci)=>(b.cols[ci]||('항목'+(ci+1)))+': '+(v||'')).filter(x=>!/:\s*$/.test(x));if(vals.length)parts.push('행 '+(ri+1)+' — '+vals.join(' / '))});
+   }
+  });
+  if(d.p&&d.p.some(x=>String(x||'').trim()))parts.push('\n[진행사항]\n'+d.p.filter(x=>String(x||'').trim()).join('\n'));
+  if(d.q&&d.q.some(x=>String(x||'').trim()))parts.push('\n[예정사항]\n'+d.q.filter(x=>String(x||'').trim()).join('\n'));
+  if(d.r)parts.push('\n[지원요청]\n'+d.r);
+  return parts.join('\n');
+ }
+ const tasks={
+  classify:'입력된 사실을 검토해 이 Activity 양식에서 빠진 항목과 적합한 입력 위치를 추천하세요. 사실과 추정을 분리하고, 근거가 없는 값은 만들지 마세요.',
+  report:'입력된 사실을 바탕으로 보고서 문장을 간결하고 전문적으로 정리하세요. 원래 의미와 수치, 업체명, 날짜를 바꾸지 말고 확인되지 않은 내용은 추가하지 마세요.',
+  sales:'KCC 도료 영업 관점에서 실제 매출 연결 가능성, 접근 대상, 추천 제품군(제품 사양은 확인된 자료가 있을 때만), 예상 투입 시점, 오늘 실행할 다음 행동을 분석하세요. 사실·영업판단·확인 필요사항을 구분하고 금액이나 물량을 임의로 추정하지 마세요.',
+  source:'첨부·입력된 공사 또는 입찰 자료에서 확인 가능한 사실만 항목별로 추출하세요. 게시일, 공사명, 위치, 발주처, 시공사, 단계, 일정, 공종, 금액, 원문 출처를 분리하고 확인되지 않은 항목은 미확인으로 표시하세요.'
+ };
+ byId('act-ai-build').addEventListener('click',()=>{
+  const task=byId('act-ai-task').value,extra=byId('act-ai-extra').value.trim();
+  const prompt=[
+   '당신은 건축·공업·플랜트 도료 영업 업무를 지원하는 분석 보조자입니다.',
+   '아래 Activity 데이터를 기준으로 작업하세요.',
+   '중요 원칙: 입력되지 않은 사실, 업체 담당자, 일정, 물량, 매출액, 제품 성능을 지어내지 마세요. 확인된 사실과 분석 의견 및 확인 필요사항을 구분하세요. 도료 제품의 사용량·건조시간·재도장 간격·도장 사양은 최신 제조사 기술자료가 없으면 단정하지 마세요.',
+   '요청 작업: '+tasks[task],
+   '\n[현재 Activity 데이터]\n'+currentText(),
+   extra?'\n[추가 자료 및 요청사항]\n'+extra:'',
+   '\n출력은 한국어로, 현업에서 바로 이해할 수 있게 표 또는 짧은 항목으로 작성하세요.'
+  ].filter(Boolean).join('\n');
+  byId('act-ai-prompt').value=prompt;say('AI 요청문을 만들었습니다. 복사해 ChatGPT에 붙여넣으세요.');
+ });
+ async function copyText(t){
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true}}catch(e){}
+  const ta=byId('act-ai-prompt');ta.focus();ta.select();
+  try{return document.execCommand('copy')}catch(e){return false}
+ }
+ byId('act-ai-copy').addEventListener('click',async()=>{
+  const t=byId('act-ai-prompt').value;if(!t.trim()){say('먼저 AI 요청문을 만들어 주세요.');return}
+  say(await copyText(t)?'요청문을 복사했습니다. ChatGPT에 붙여넣으세요.':'복사에 실패했습니다. 요청문을 길게 눌러 직접 복사하세요.');
+ });
+ byId('act-ai-clear').addEventListener('click',()=>{
+  ['act-ai-extra','act-ai-prompt','act-ai-response'].forEach(id=>byId(id).value='');say('입력창을 초기화했습니다.');
+ });
+ byId('act-ai-apply').addEventListener('click',()=>{
+  const answer=byId('act-ai-response').value.trim();if(!answer){say('먼저 ChatGPT 답변을 붙여넣으세요.');return}
+  const c=cur(),d=dat(c.f),dest=byId('act-ai-dest').value;
+  if(dest==='r')d.r=(d.r?d.r+'\n\n':'')+'[AI 검토 답변]\n'+answer;
+  else {const arr=d[dest]||(d[dest]=['']);const clean=arr.filter(x=>String(x||'').trim());clean.push('[AI 검토 답변]\n'+answer);d[dest]=clean.length?clean:[''];}
+  sv();render();say('현재 Activity의 '+(dest==='p'?'진행사항':dest==='q'?'예정사항':'지원요청')+'에 답변을 추가했습니다. 내용을 확인하세요.');
+ });
+})();
 
 pdl();render();
 </script><script>if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
