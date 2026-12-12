@@ -2246,7 +2246,7 @@ function obTxt(d,b){const t=String(S.obv||'').trim();if(!t){toast('개요판 내
 
 
 
-/* ===== AI 영업정보 → 사용자가 선택한 Activity 양식 매핑 v43 ===== */
+/* ===== AI 영업정보 → 사용자가 선택한 Activity 양식 매핑 v44 ===== */
 (function(){
  const byId=id=>document.getElementById(id),panel=byId('act-ai-panel'),status=byId('act-ai-status');
  const say=m=>{if(status)status.textContent=m};
@@ -2291,6 +2291,22 @@ function obTxt(d,b){const t=String(S.obv||'').trim();if(!t){toast('개요판 내
   const metaFields={};if(!t.st.biz)metaFields.biz='사업부';if(!t.st.biz&&!t.f.bl[0].lay)metaFields.nm=t.f.nl||t.st.nl;if(!t.f.bl[0].lay)metaFields.act='활동 내용';
   return {form:{category:t.g.n,category_id:t.g.id,section:t.st.st,business:t.st.biz||'',code:t.f.code,name:t.f.o,meta_fields:metaFields,blocks},existing:{meta,values:existing,progress:(dat(t.f).p||[]).filter(Boolean),planned:(dat(t.f).q||[]).filter(Boolean),support_request:dat(t.f).r||''}};
  }
+ const clean=(o,keys)=>{const z={};keys.forEach(k=>{if(o&&o[k]!==undefined&&o[k]!==null&&String(o[k]).trim()!=='')z[k]=o[k]});return z};
+ function dbContext(scope,base,extra){
+  if(scope==='activity')return '[내부 DB 연계 생략: 현재 Activity만 사용]';
+  const q=(base+' '+extra).toLowerCase(),tokens=[...new Set(q.split(/[^가-힣a-z0-9]+/i).filter(x=>x.length>=2))];
+  const score=o=>{const t=JSON.stringify(o||{}).toLowerCase();return tokens.reduce((n,k)=>n+(t.includes(k)?1:0),0)};
+  const take=(a,fn,n)=>a.map((x,i)=>({x,i,s:score(x)})).sort((a,b)=>b.s-a.s).slice(0,n).map(v=>fn(v.x,v.i));
+  const products=take(Array.isArray(PD)?PD:[],p=>clean(p,['n','mf','g','un','sg','svr','dft','dry','pot','sp','pre','nxt','pks','src','rev','chk','ver','us','memo']),scope==='all'?80:20);
+  const specs=take(Array.isArray(SYL)?SYL:[],x=>({name:x.name,env:x.env,sub:x.sub,life:x.life,scope:x.scope,items:(x.items||[]).slice(0,15).map(i=>clean(i,['lb','n','dft','cnt']))}),scope==='all'?60:15);
+  const leads=take(Object.entries(SAO||{}).map(([id,x])=>({id,...(x||{})})),x=>clean(x,['id','st','last','nx','who','mgr','ct','memo','note','h']),scope==='all'?60:15);
+  const history=take(Array.isArray(HIST)?HIST:[],x=>clean(x,['dt','tp','wn','mt','bn','am','mm','dn','dop','daw','dst','den','src','c']),scope==='all'?80:20);
+  const apt=take(Array.isArray(AP.list)?AP.list:[],x=>clean(x,['c','n','sd','sg','hh','dn','fl','ba','use','ap']),scope==='all'?80:20);
+  const sections=[];sections.push('[제품 DB: '+(PD||[]).length+'건 중 관련 '+products.length+'건]\n'+JSON.stringify(products));sections.push('[도장사양 DB: '+(SYL||[]).length+'건 중 관련 '+specs.length+'건]\n'+JSON.stringify(specs));sections.push('[영업기회 DB: '+Object.keys(SAO||{}).length+'건 중 관련 '+leads.length+'건]\n'+JSON.stringify(leads));sections.push('[공사 이력 DB: '+(HIST||[]).length+'건 중 관련 '+history.length+'건]\n'+JSON.stringify(history));
+  if(scope==='all')sections.push('[공동주택 DB: '+(AP.list||[]).length+'건 중 관련 '+apt.length+'건]\n'+JSON.stringify(apt));
+  sections.push('※ 내부 DB는 사용자가 등록한 자료입니다. 검증 여부·출처·확인일을 그대로 존중하고, 빈 값은 추정하지 마세요. 관련성이 낮은 자료는 근거로 사용하지 마세요.');return sections.join('\n\n');
+ }
+
  const themeSections='① 핵심 전략 및 결론 ② 시장 정의와 TAM·SAM·SOM(근거가 있을 때만) ③ 시장 성장·투자 동향 ④ 발주처·수요기업 및 주요 프로젝트 ⑤ 원청·설계·감리·전문업체·유통 구조와 구매 결정 ⑥ 경쟁사·기존 사양·KCC 공급 현황 ⑦ 미진입 시장과 진입 장벽 ⑧ KCC 제품군 교차판매 ⑨ 잠재매출·제안매출·견적매출·수주매출·실제매출 구분 ⑩ 최소 5개의 연계 영업전략 ⑪ 본부·상무 지원 및 의사결정 ⑫ 실행계획과 성과지표';
  byId('act-ai-research-build').addEventListener('click',()=>{
   const topic=byId('act-ai-topic').value.trim();if(!topic)return say('조사 주제를 입력해 주세요.');
