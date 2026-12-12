@@ -645,6 +645,7 @@ html body #ti2 input.i:not([type=checkbox]):not([type=radio]):not([type=file]){f
 @media(min-width:561px){#act-ai-panel{align-items:center}#act-ai-sheet{border-radius:22px;max-height:85vh}}
 </style>
 
+<style id="activity-estimator-style">.est-wrap{display:flex;flex-direction:column;gap:12px}.est-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:4px 2px}.est-top b{font-size:17px}.est-top small{display:block;color:var(--mu);font-size:12px;margin-top:4px}.est-tag{font-size:10px;color:var(--ac);background:var(--in);padding:5px 8px;border-radius:20px;white-space:nowrap}.est-card{background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:10px}.est-card label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mu);font-weight:650}.est-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.est-actions{display:flex;flex-wrap:wrap;gap:7px}.est-actions button{background:var(--in);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700}.est-actions .danger{color:#c34b55}.est-sec{display:flex;justify-content:space-between;align-items:center}.est-sec span{font-size:11px;color:var(--mu)}.est-row{padding:11px 0;border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:8px}.est-rowhead b{display:block;font-size:13px}.est-rowhead small,.est-source{display:block;color:var(--mu);font-size:10.5px;margin-top:3px}.est-result{display:flex;justify-content:space-between;gap:8px;background:var(--in);border-radius:9px;padding:9px;font-size:11px}.est-result b{display:block;color:var(--ac);font-size:13px;margin-top:2px}.est-total{border-top:1px solid var(--ln);padding-top:12px;display:flex;justify-content:space-between;gap:8px;font-size:12px}.est-total b{display:block;font-size:17px;color:var(--ac);margin-top:3px}.est-note,.est-empty,.est-warn{font-size:11px;line-height:1.55;color:var(--mu);margin:0}.est-warn{color:#b66b28;background:#fff5e8;padding:8px;border-radius:8px}.est-empty{text-align:center;padding:20px}.est-wrap .i{min-width:0}</style>
 </head><body>
 <div class="hd"><div class="lg"><i></i></div><div><h1>Activity 보고서</h1><p id="saveState" class="save-state">내 기기 저장 준비 중…</p></div><div class="ic"><span class="bl2"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 1 1 12 0v6l2 2H4zM10 21h4"/></svg></span><span class="bl2" data-db="db" role="button" aria-label="DB 관리"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18"/></svg></span></div></div>
 <div class="row" id="gt"></div><div class="row" id="sc"></div>
@@ -770,7 +771,38 @@ async function reportRead(){const db=await aIdb(REPORT_DB);try{return await new 
 async function reportWrite(value){const db=await aIdb(REPORT_DB);try{await new Promise((ok,no)=>{const t=db.transaction('k','readwrite');t.objectStore('k').put(value,REPORT_KEY);t.oncomplete=ok;t.onerror=()=>no(t.error||new Error('보고서 저장 실패'));t.onabort=()=>no(t.error||new Error('보고서 저장 취소'))})}finally{db.close()}const check=await reportRead();if(JSON.stringify(check)!==JSON.stringify(value))throw new Error('보고서 저장 후 확인에 실패했습니다');return true}
 async function flushReportSave(){if(REPORT_SAVE_TIMER){clearTimeout(REPORT_SAVE_TIMER);REPORT_SAVE_TIMER=null}if(!REPORT_SAVE_WAIT.length)return REPORT_SAVE_CHAIN;const wait=REPORT_SAVE_WAIT.splice(0),snapshot=JSON.parse(JSON.stringify(D));reportStatus('보고서 저장 중…');REPORT_SAVE_CHAIN=REPORT_SAVE_CHAIN.then(()=>reportWrite(snapshot)).then(()=>{REPORT_SAVE_ERROR='';reportStatus('내 기기 저장 완료','ok');return true}).catch(e=>{REPORT_SAVE_ERROR=e&&e.message||'보고서 저장 실패';reportStatus('저장 실패 · 백업 필요','bad');toast(REPORT_SAVE_ERROR+' · 백업 파일을 내려받아 보관하세요');return false});const ok=await REPORT_SAVE_CHAIN;wait.forEach(fn=>fn(ok));return ok}
 function sv(){if(!REPORT_DB_READY){try{localStorage.setItem('act-rpt-v2',JSON.stringify(D));reportStatus('브라우저 임시 저장','bad');return Promise.resolve(true)}catch(e){reportStatus('저장 실패 · 백업 필요','bad');toast('보고서 저장에 실패했습니다. 지금 백업을 내려받아 주세요');return Promise.resolve(false)}}return new Promise(resolve=>{REPORT_SAVE_WAIT.push(resolve);if(REPORT_SAVE_TIMER)clearTimeout(REPORT_SAVE_TIMER);REPORT_SAVE_TIMER=setTimeout(()=>flushReportSave(),220)})}
-async function initReportStorage(){try{const legacy=localStorage.getItem('act-rpt-v2'),saved=await reportRead();if(saved&&typeof saved==='object'&&!Array.isArray(saved))D=saved;else if(legacy){const parsed=JSON.parse(legacy);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('기존 보고서 데이터 형식이 올바르지 않습니다');D=parsed;await reportWrite(D)}else if(!D||typeof D!=='object'||Array.isArray(D))D={};else if(Object.keys(D).length)await reportWrite(D);REPORT_DB_READY=true;REPORT_DB_FALLBACK=false;try{localStorage.removeItem('act-rpt-v2')}catch(e){}reportStatus('내 기기 저장 완료','ok');return true}catch(e){REPORT_DB_READY=false;REPORT_DB_FALLBACK=true;REPORT_SAVE_ERROR=e&&e.message||'저장소를 열지 못했습니다';reportStatus('저장 점검 필요','bad');toast('기기 저장소를 열지 못했습니다. 보고서 데이터는 현재 화면에 남아 있으나, 페이지를 닫기 전에 백업을 내려받으세요.');return false}}
+async function initReportStorage(){
+ try{
+  const legacyRaw=localStorage.getItem('act-rpt-v2');
+  const saved=await reportRead();
+  const savedValid=!!saved&&typeof saved==='object'&&!Array.isArray(saved);
+  let legacyValid=false,legacyData=null,legacyCorrupt=false;
+  if(legacyRaw!==null){try{legacyData=JSON.parse(legacyRaw);legacyValid=!!legacyData&&typeof legacyData==='object'&&!Array.isArray(legacyData);legacyCorrupt=!legacyValid}catch(e){legacyCorrupt=true}}
+  let recovered=false;
+  if(savedValid&&legacyValid){
+   /* IndexedDB와 구형 저장소가 동시에 있으면, 내용이 다를 때 구형 저장소를 우선 보존한다.
+      v38에서 IndexedDB가 일시적으로 열리지 않아 LocalStorage에 새 입력이 저장된 경우의 유실 방지. */
+   if(JSON.stringify(saved)!==JSON.stringify(legacyData)){D=legacyData;await reportWrite(D);recovered=true}
+   else D=saved;
+  }else if(legacyValid){D=legacyData;await reportWrite(D);recovered=true}
+  else if(savedValid)D=saved;
+  else if(legacyCorrupt)throw new Error('기존 임시 보고서 자료가 손상된 것 같습니다. 원본을 보존했으니 백업 파일을 확인하세요');
+  else if(!D||typeof D!=='object'||Array.isArray(D))D={};
+  else if(Object.keys(D).length)await reportWrite(D);
+  const verified=await reportRead();
+  if(JSON.stringify(verified)!==JSON.stringify(D))throw new Error('보고서 저장소 이전 후 재확인에 실패했습니다');
+  REPORT_DB_READY=true;REPORT_DB_FALLBACK=false;REPORT_SAVE_ERROR='';
+  if(legacyRaw===null||!legacyCorrupt){try{localStorage.removeItem('act-rpt-v2')}catch(e){}}
+  reportStatus(recovered?'기존 보고서 자료 복구·저장 완료':'내 기기 저장 완료','ok');
+  if(recovered)toast('기존 임시 보고서 자료를 우선 보존해 저장소에 복구했습니다.');
+  return true;
+ }catch(e){
+  REPORT_DB_READY=false;REPORT_DB_FALLBACK=true;REPORT_SAVE_ERROR=e&&e.message||'저장소를 열지 못했습니다';
+  reportStatus('저장 점검 필요','bad');
+  toast('기기 저장소를 열지 못했습니다. 보고서 데이터는 현재 화면에 남아 있으나, 페이지를 닫기 전에 백업을 내려받으세요.');
+  return false;
+ }
+}
 window.addEventListener('pagehide',()=>{if(REPORT_SAVE_WAIT.length)flushReportSave()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&REPORT_SAVE_WAIT.length)flushReportSave()});
 const S={g:0,s:0,o:0,step:0};
 const cur=()=>{const g=GRP[S.g],st=g.sets[S.s],f=st.forms[S.o];return{g,st,f}};
@@ -1084,7 +1116,7 @@ async function storageCheck(){const a=attachmentAudit(D),localBytes=(()=>{let n=
 async function bkSave(){
  await apInit();const saveOk=await flushReportSave();if(!saveOk)toast('기기 저장은 실패했지만 현재 화면에 남아 있는 내용으로 백업 파일 생성을 계속합니다. 파일 앱에서 반드시 확인하세요');
  const audit=attachmentAudit(D);if(audit.invalid.length){toast('백업 중단: 사진 데이터 확인 필요 · '+audit.invalid.slice(0,4).join(', '));return false}
- const o={app:'Activity',v:4,date:new Date().toISOString(),act:D,pd:PD,syl:SYL,apu:{area:AP.area,info:AP.info,base:AP.base},sao:SAO,ofc:OFC,hist:HIST,hcy:HSY,hco:HSCO,hbs:HSBASE,hfo:HSFOV};
+ const o={app:'Activity',v:4,date:new Date().toISOString(),act:D,pd:PD,syl:SYL,apu:{area:AP.area,info:AP.info,base:AP.base},sao:SAO,ofc:OFC,hist:HIST,hcy:HSY,hco:HSCO,hbs:HSBASE,hfo:HSFOV,est:window.ActivityEstimator?window.ActivityEstimator.snapshot():null};
  o.attachmentManifest={version:2,reportCount:audit.reports,photoCount:audit.photos,photoDataChars:audit.bytes};o.dataManifest=fullDataManifest(o);
  let raw;try{raw=JSON.stringify(o)}catch(e){toast('백업 데이터를 파일로 만들지 못했습니다');return false}const bytes=new Blob([raw],{type:'application/json'}).size;if(bytes>BK_MAX){toast('백업 파일이 50MB를 초과합니다. 사진을 줄인 뒤 다시 백업하세요');return false}
  const ok=await saveF(`Activity_개인백업_${today()}.json`,new Blob([raw],{type:'application/json'}));if(!ok){toast('백업 다운로드를 시작하지 못했습니다');return false}try{localStorage.setItem('act-lbk',new Date().toISOString())}catch(e){}toast(`백업 다운로드를 요청했습니다 · 보고서 ${audit.reports}건 · 사진 ${audit.photos}장 · 제품 ${PD.length}개 · 사양 ${SYL.length}개 · 파일 앱에서 실제 파일을 확인하세요`);return true
@@ -1092,8 +1124,8 @@ async function bkSave(){
 async function bkLoad(f,mode){
  if(!f||f.size>BK_MAX)throw new Error('파일이 없거나 50MB를 초과합니다');const o=JSON.parse(await f.text()),isCo=o&&o.app==='CoatOn'&&Array.isArray(o.db),isAc=o&&o.app==='Activity';if(!isCo&&!isAc)throw new Error('Activity 또는 이전 코트온 백업 파일이 아닙니다');if(isAc)validateBackupData(o);const rep=mode==='replace';
  await apInit();if(!await flushReportSave())throw new Error('현재 보고서 저장이 완료되지 않아 복원을 중단했습니다');
- const localKeys=['act-pdb','act-syl','act-hcyc','act-hbase','act-hfo','act-rpt-v2'],localSnap={};for(const k of localKeys){try{localSnap[k]=localStorage.getItem(k)}catch(e){localSnap[k]=null}}
- const idbSnap=await snapshotIdb(),snap={D:JSON.parse(JSON.stringify(D)),PD:JSON.parse(JSON.stringify(PD)),SYL:JSON.parse(JSON.stringify(SYL)),base:AP.base?JSON.parse(JSON.stringify(AP.base)):null,area:JSON.parse(JSON.stringify(AP.area)),info:JSON.parse(JSON.stringify(AP.info)),HIST:JSON.parse(JSON.stringify(HIST)),HSCO:JSON.parse(JSON.stringify(HSCO)),SAO:JSON.parse(JSON.stringify(SAO)),OFC:JSON.parse(JSON.stringify(OFC)),HSY:JSON.parse(JSON.stringify(HSY)),HSBASE,HSFOV:JSON.parse(JSON.stringify(HSFOV)),localSnap,idbSnap};
+ const localKeys=['act-pdb','act-syl','act-hcyc','act-hbase','act-hfo','act-rpt-v2','act-est-v1'],localSnap={};for(const k of localKeys){try{localSnap[k]=localStorage.getItem(k)}catch(e){localSnap[k]=null}}
+ const idbSnap=await snapshotIdb(),snap={D:JSON.parse(JSON.stringify(D)),PD:JSON.parse(JSON.stringify(PD)),SYL:JSON.parse(JSON.stringify(SYL)),base:AP.base?JSON.parse(JSON.stringify(AP.base)):null,area:JSON.parse(JSON.stringify(AP.area)),info:JSON.parse(JSON.stringify(AP.info)),HIST:JSON.parse(JSON.stringify(HIST)),HSCO:JSON.parse(JSON.stringify(HSCO)),SAO:JSON.parse(JSON.stringify(SAO)),OFC:JSON.parse(JSON.stringify(OFC)),HSY:JSON.parse(JSON.stringify(HSY)),HSBASE,HSFOV:JSON.parse(JSON.stringify(HSFOV)),est:window.ActivityEstimator?window.ActivityEstimator.snapshot():null,localSnap,idbSnap};
  try{
   if(isCo){if(rep)PD=[];pdJson(o.db.filter(x=>x&&typeof x.n==='string'),1)}
   else{
@@ -1105,7 +1137,7 @@ async function bkLoad(f,mode){
    if(!rep){for(const k of ['area','info'])if(Array.isArray(u[k])){const ix=new Map(AP[k].map(x=>[x.c,x]));u[k].forEach(x=>{if(!x||!x.c)return;ix.set(x.c,x)});AP[k]=[...ix.values()]};if(u.base&&Array.isArray(u.base.d)&&Array.isArray(u.base.sd)&&!AP.base)AP.base=u.base;
     if(Array.isArray(o.hist))o.hist.forEach(x=>{if(x&&x.c&&HST.includes(x.tp))hsUpsert({...x})});if(o.hco)HSCO={...HSCO,...o.hco};if(o.sao)SAO={...SAO,...o.sao};if(o.ofc)OFC={...OFC,...o.ofc};if(o.hcy)HSY={...HSY,...o.hcy};if(['auto','start','award'].includes(o.hbs))HSBASE=o.hbs;if(o.hfo)HSFOV={...HSFOV,...o.hfo}}
   }
-  if(!svp())throw new Error('제품 DB 저장 실패');if(!svs())throw new Error('도장사양 DB 저장 실패');
+  if(isAc&&window.ActivityEstimator){if(o.est)window.ActivityEstimator.restore(o.est,rep);else if(rep)window.ActivityEstimator.restore({jobs:[],active:'',prices:{}},true);}if(!svp())throw new Error('제품 DB 저장 실패');if(!svs())throw new Error('도장사양 DB 저장 실패');
   if(isAc){if(!await sv())throw new Error('보고서 저장 실패');
    if(!await writeIdbKey('act-apt','base',AP.base?{exists:true,value:AP.base}:{exists:false}))throw new Error('공동주택 원본 DB 저장 실패');
    for(const [k,v] of [['area',AP.area],['info',AP.info],['hist',HIST],['hco',HSCO],['sao',SAO],['ofc',OFC]])if(!await aSet('aptdb-user',k,v))throw new Error('공동주택·영업관리 저장 실패: '+k);
@@ -1114,11 +1146,11 @@ async function bkLoad(f,mode){
    for(const [db,k] of IDB_KEYS){const v=await readIdbKey(db,k),e=idbExpected[db+'|'+k];if(v.exists!==e.exists||(v.exists&&JSON.stringify(v.value)!==JSON.stringify(e.value)))throw new Error('공동주택·영업관리 저장 후 확인 실패: '+k)}
    const reportCheck=await reportRead();if(JSON.stringify(reportCheck)!==JSON.stringify(D))throw new Error('보고서 저장 후 확인 실패');
    for(const [k,v] of [['act-pdb',PD],['act-syl',SYL],['act-hcyc',HSY]]){const raw=localStorage.getItem(k);if(raw===null||JSON.stringify(JSON.parse(raw))!==JSON.stringify(v))throw new Error('브라우저 저장 후 확인 실패: '+k)}
-   if(localStorage.getItem('act-hbase')!==HSBASE||JSON.stringify(JSON.parse(localStorage.getItem('act-hfo')||'null'))!==JSON.stringify(HSFOV))throw new Error('설정 저장 후 확인 실패');
+   if(localStorage.getItem('act-hbase')!==HSBASE||JSON.stringify(JSON.parse(localStorage.getItem('act-hfo')||'null'))!==JSON.stringify(HSFOV))throw new Error('설정 저장 후 확인 실패');if(o.est&&JSON.stringify(JSON.parse(localStorage.getItem('act-est-v1')||'null'))!==JSON.stringify(o.est))throw new Error('물량·견적 데이터 저장 후 확인 실패');
   }
   AP.ready=1;apBuild();syncSavedSnapshots();hsDirty();await flushReportSave();render();const a=attachmentAudit(D);return{ok:true,photos:a.photos,reports:a.reports,verified:isAc}
  }catch(err){
-  D=snap.D;PD=snap.PD;SYL=snap.SYL;PD_SAVED=JSON.stringify(PD);SYL_SAVED=JSON.stringify(SYL);AP.base=snap.base;AP.area=snap.area;AP.info=snap.info;HIST=snap.HIST;HSCO=snap.HSCO;SAO=snap.SAO;OFC=snap.OFC;HSY=snap.HSY;HSBASE=snap.HSBASE;HSFOV=snap.HSFOV;
+  D=snap.D;PD=snap.PD;SYL=snap.SYL;PD_SAVED=JSON.stringify(PD);SYL_SAVED=JSON.stringify(SYL);AP.base=snap.base;AP.area=snap.area;AP.info=snap.info;HIST=snap.HIST;HSCO=snap.HSCO;SAO=snap.SAO;OFC=snap.OFC;HSY=snap.HSY;HSBASE=snap.HSBASE;HSFOV=snap.HSFOV;if(snap.est&&window.ActivityEstimator)window.ActivityEstimator.restore(snap.est,true);
   let localOk=true;for(const k of localKeys){try{if(snap.localSnap[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,snap.localSnap[k])}catch(e){localOk=false}}
   let idbOk=true;try{await restoreIdb(idbSnap);if(!await verifyIdb(idbSnap))idbOk=false}catch(e){idbOk=false}
   AP.ready=1;apBuild();syncSavedSnapshots();try{render()}catch(e){};const rollbackOk=localOk&&idbOk;throw new Error((err&&err.message||'복원 중 오류')+(rollbackOk?' · 기존 데이터 복구 확인':' · 기존 데이터 복구 확인이 필요합니다'))
@@ -1134,8 +1166,8 @@ function dbRender(){const e=dbE();if(!e)return;let h='';
  if(DBS.mode=='sp'){spPkRender();return}
  if(DBS.mode=='hs'){hsRender();return}
  if(DBS.mode=='rj'){h=`<div class="mh"><span>재도장 단지 검색</span><button data-db="x">닫기</button></div><div class="dbb"><input class="i" id="dbq" placeholder="단지명 · 지역 검색 (예: 래미안 강남)" value="${esc(DBS.q)}" autocomplete="off"><div id="dbr">${apRes(1)}</div></div>`}
- else{const T=[['pd','제품 DB'],['ap','단지 DB'],['sy','사양 DB'],['hs','이력'],['bk','백업']];
-  h=`<div class="mh"><span>DB 관리</span><button data-db="x">닫기</button></div><div class="dbt">${T.map(([k,l])=>`<button class="${DBS.tab==k?'on':''}" data-db="t" data-v="${k}">${l}</button>`).join('')}</div><div class="dbb">${DBS.tab=='pd'?pdView():DBS.tab=='ap'?apView():DBS.tab=='sy'?spView():DBS.tab=='hs'?hsHub()+saImpUI():bkView()}${dbRst(DBS.tab)}${DBS.tab=='hs'?dbRst('so')+dbRst('oc'):''}</div>`}
+ else{const T=[['pd','제품 DB'],['ap','단지 DB'],['sy','사양 DB'],['est','물량·견적'],['hs','이력'],['bk','백업']];
+  h=`<div class="mh"><span>DB 관리</span><button data-db="x">닫기</button></div><div class="dbt">${T.map(([k,l])=>`<button class="${DBS.tab==k?'on':''}" data-db="t" data-v="${k}">${l}</button>`).join('')}</div><div class="dbb">${DBS.tab=='pd'?pdView():DBS.tab=='ap'?apView():DBS.tab=='sy'?spView():DBS.tab=='est'?window.estView():DBS.tab=='hs'?hsHub()+saImpUI():bkView()}${dbRst(DBS.tab)}${DBS.tab=='hs'?dbRst('so')+dbRst('oc'):''}</div>`}
  e.innerHTML=h+'<input type="file" id="dbf" hidden>'}
 const PF=[['n','제품명'],['mf','제조사'],['g','일반명'],['pk','출규'],['mk','혼규'],['un','단위(ℓ/kg)'],['sg','비중'],['svr','SVR'],['dft','추천도막'],['mixt','혼합비기준'],['tn','희석제명'],['tc','희석제코드'],['trp','희석율(%)'],['ts','희석제규격'],['dry','건조시간'],['pot','가사시간'],['sp','표면처리'],['pre','선행도장'],['nxt','후속도장'],['pks','포장규격'],['src','TDS출처URL'],['rev','TDS개정일'],['chk','자료확인일'],['ver','검증여부'],['memo','메모'],['d','제품설명'],['us','용도']];
 const pdRow=(p,i)=>`<div class="dbi" data-db="pds" data-v="${i}"><b>${esc(p.n)}</b><small>${esc([p.mf,p.g,p.un].filter(Boolean).join(' · '))}${p.ver?' · 검증':''}</small></div>`;
@@ -2254,4 +2286,66 @@ function obTxt(d,b){const t=String(S.obv||'').trim();if(!t){toast('개요판 내
 
 pdl();initReportStorage().then(()=>render());
 </script><script>if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
+<script id="activity-estimator-v40">
+/* v40 개인용 물량·견적 계산 모듈 */
+(function(){
+'use strict';
+const KEY='act-est-v1';
+const read=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'{}');return x&&typeof x==='object'?x:{}}catch(e){return {}}};
+let EST=read();
+if(!Array.isArray(EST.jobs))EST.jobs=[];
+if(!EST.active)EST.active='';
+let calcRows=[];
+const num=v=>{if(v===null||v===undefined||String(v).trim()==='')return NaN;const n=Number(String(v).replace(/,/g,'').trim());return Number.isFinite(n)?n:NaN};
+const escE=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won=v=>Number.isFinite(v)?Math.round(v).toLocaleString('ko-KR')+'원':'-';
+const qty=v=>Number.isFinite(v)?(Math.round(v*100)/100).toLocaleString('ko-KR',{maximumFractionDigits:2}):'-';
+const unit=p=>/kg|㎏/i.test(String(p&&p.un||''))?'kg':'L';
+function parseRate(text){const s=String(text||'').replace(/,/g,'');const m=s.match(/(\d+(?:\.\d+)?)/);if(!m)return null;const u=/kg\s*\/?\s*(?:㎡|m2|m²)/i.test(s)?'kg':/l|ℓ/i.test(s)?'L':'';return{value:+m[1],unit:u||''}}
+function rateFor(item,p){const direct=parseRate(item.th);if(direct&&direct.value>0)return{...direct,source:'사양 DB 이론소요량'};const d=num(item.dft)||num(p&&p.dft),sv=num(item.svr)||num(p&&p.svr);if(d>0&&sv>0&&sv<=100)return{value:d/(sv*10),unit:'L',source:'도막두께·SVR 계산'};return null}
+function priceMap(){return EST.prices&&typeof EST.prices==='object'?EST.prices:(EST.prices={})}
+function selectedJob(){return EST.jobs.find(x=>x.id===EST.active)||null}
+function freshJob(){return{id:'est-'+Date.now().toString(36),name:'새 견적 '+new Date().toLocaleDateString('ko-KR'),area:'',loss:'10',system:'',created:new Date().toISOString()}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(EST));return true}catch(e){return false}}
+function makeRows(job){const spec=(Array.isArray(SYL)?SYL:[]).find(x=>x.name===job.system);if(!spec)return[];return(spec.items||[]).filter(x=>String(x.n||'').trim()).map((it,i)=>{const p=(Array.isArray(PD)?PD:[]).find(x=>x.n===it.n)||null;const rt=rateFor(it,p);const ov=(job.overrides&&job.overrides[i])||{};const coats=Math.max(1,Math.min(20,Math.floor(num(ov.coats)||num(it.cnt)||1)));const loss=Math.max(0,Math.min(100,num(job.loss)||0));const area=num(job.area);let rate=rt&&rt.value,rateUnit=rt&&rt.unit;if(ov.rate!==undefined&&ov.rate!==''){rate=num(ov.rate);rateUnit=ov.rateUnit||rateUnit||unit(p)}if(ov.rateUnit)rateUnit=ov.rateUnit;
+ let base=NaN,qtyOut=NaN,why='';const pu=unit(p);const density=num(p&&p.sg);
+ if(area>0&&rate>0){let converted=rate;if(rateUnit==='L'&&pu==='kg'){if(density>0)converted*=density;else why='비중 필요'}else if(rateUnit==='kg'&&pu==='L'){if(density>0)converted/=density;else why='비중 필요'}else if(!rateUnit){rateUnit=pu}
+ if(!why){base=area*converted*coats;qtyOut=base*(1+loss/100)}}else why=rt?'면적 또는 소요량 확인':'소요량 자료 없음';
+ const saved=priceMap()[it.n]||{};const price=num(saved.price);const amount=Number.isFinite(qtyOut)&&price>=0?Math.round(qtyOut*price):NaN;const pack=packInfo(p,pu,qtyOut);
+ return{idx:i,name:it.n,label:it.lb||'',product:p,unit:pu,rate,rateUnit:rateUnit||pu,coats,base,quantity:qtyOut,price,amount,pack,source:rt&&rt.source,why,verified:!!(p&&p.ver),density};})}
+function totals(rows){return rows.reduce((a,r)=>{if(Number.isFinite(r.quantity)){if(r.unit==='kg')a.kg+=r.quantity;else a.L+=r.quantity}if(Number.isFinite(r.amount))a.amount+=r.amount;else a.missing++;return a},{L:0,kg:0,amount:0,missing:0})}
+function packInfo(p,u,q){const m=String(p&&p.pks||'').match(/(\d+(?:\.\d+)?)\s*(kg|㎏|L|ℓ|l)/i);if(!m||!Number.isFinite(q)||q<=0)return null;const pu=/kg|㎏/i.test(m[2])?'kg':'L';if(pu!==u)return null;const size=+m[1];return size>0?{size,count:Math.ceil(q/size),unit:pu}:null}
+function estView(){if(!EST.jobs.length){const j=freshJob();EST.jobs.push(j);EST.active=j.id;persist()}let j=selectedJob();if(!j){j=freshJob();EST.jobs.push(j);EST.active=j.id;persist()}
+ const systems=(Array.isArray(SYL)?SYL:[]).filter(x=>x&&x.name);
+ const saved=EST.jobs.map(x=>`<option value="${escE(x.id)}" ${x.id===j.id?'selected':''}>${escE(x.name||'이름 없는 견적')}</option>`).join('');
+ const opts=systems.map(x=>`<option value="${escE(x.name)}" ${x.name===j.system?'selected':''}>${escE(x.name)}</option>`).join('');
+ calcRows=makeRows(j);const t=totals(calcRows);
+ return `<div class="est-wrap"><div class="est-top"><div><b>도장 물량 · 견적 계산</b><small>제품 DB와 도장사양 DB를 연결해 자재 수량과 금액을 계산합니다.</small></div><span class="est-tag">개인 기기 저장</span></div>
+ <div class="est-card"><label>저장된 견적<select class="i" id="est-job">${saved}</select></label><div class="est-actions"><button type="button" data-est="new">+ 새 견적</button><button type="button" data-est="save">견적 저장</button><button type="button" data-est="rename">이름 변경</button></div>
+ <label>견적명<input class="i" id="est-name" value="${escE(j.name)}" placeholder="예: ○○공장 바닥 도장 견적"></label>
+ <div class="est-grid"><label>도장 면적 (㎡)<input class="i" id="est-area" type="number" min="0" step="0.01" inputmode="decimal" value="${escE(j.area)}" placeholder="예: 1,000"></label><label>손실률 (%)<input class="i" id="est-loss" type="number" min="0" max="100" step="0.5" inputmode="decimal" value="${escE(j.loss)}"></label></div>
+ <label>도장사양 선택<select class="i" id="est-system"><option value="">사양 DB에서 선택</option>${opts}</select></label>
+ ${!systems.length?'<p class="est-warn">등록된 도장사양이 없습니다. DB 관리 → 사양 DB에서 먼저 등록하세요.</p>':''}
+ <p class="est-note">면적 × 제품별 이론소요량 × 도장횟수 × (1 + 손실률)로 계산합니다. 사양 DB의 이론소요량이 없으면 제품 DB의 도막두께와 SVR로 L/㎡를 계산합니다.</p></div>
+ <div class="est-card"><div class="est-sec"><b>제품별 물량 및 단가</b><span>${calcRows.length}개 품목</span></div>
+ ${calcRows.length?`<div class="est-table">${calcRows.map(r=>`<section class="est-row"><div class="est-rowhead"><b>${escE(r.label?r.label+' · ':'')}${escE(r.name)}</b><small>${r.product?escE([r.product.mf,r.product.un].filter(Boolean).join(' · ')):'제품 DB 미등록'}${r.verified?' · TDS 검증':''}</small></div><div class="est-grid"><label>이론소요량<input class="i" data-est-rate="${r.idx}" type="number" min="0" step="0.0001" value="${Number.isFinite(r.rate)?r.rate:''}" placeholder="직접 입력"></label><label>단위<select class="i" data-est-rateunit="${r.idx}"><option value="L" ${r.rateUnit==='L'?'selected':''}>L/㎡</option><option value="kg" ${r.rateUnit==='kg'?'selected':''}>kg/㎡</option></select></label></div><div class="est-grid"><label>단가 (원/${r.unit})<input class="i" data-est-price="${escE(r.name)}" type="number" min="0" step="1" inputmode="numeric" value="${Number.isFinite(r.price)?r.price:''}" placeholder="원/${r.unit}"></label><label>도장 횟수<input class="i" data-est-coats="${r.idx}" type="number" min="1" max="20" step="1" value="${r.coats}"></label></div><div class="est-result" data-est-result="${r.idx}"><span>예상 사용량 <b>${qty(r.quantity)} ${r.unit}</b></span><span>예상 금액 <b>${won(r.amount)}</b></span></div>${r.pack?`<small class="est-source">포장규격 ${r.pack.size}${r.pack.unit} 기준 약 ${r.pack.count}개</small>`:''}<small class="est-source" data-est-source="${r.idx}">${escE(r.source||'소요량 직접 입력 필요')}${r.why?' · '+escE(r.why):''}${r.density?' · 비중 '+r.density:''}</small></section>`).join('')}</div>`:'<p class="est-empty">도장사양을 선택하면 제품별 계산 항목이 표시됩니다.</p>'}
+ <div class="est-total"><span>총 사용량 <b>${qty(t.L)} L · ${qty(t.kg)} kg</b></span><span>총 자재비 <b>${won(t.amount)}</b></span></div>${t.missing?`<p class="est-warn">단가 미입력 또는 단위·비중 정보 부족 품목 ${t.missing}개가 합계에서 제외되었습니다.</p>`:''}
+ <p class="est-note">주의: 계산값은 견적 검토용입니다. 실제 소요량은 제품 TDS, 도장 방법, 표면 상태, 도막 목표, 작업 손실을 확인해 조정하세요. 공사비·노무비·장비비는 포함하지 않습니다.</p>
+ <div class="est-actions"><button type="button" data-est="csv">품목별 견적 CSV</button><button type="button" data-est="delete" class="danger">현재 견적 삭제</button></div></div></div>`}
+function refresh(){const j=selectedJob();if(!j)return;calcRows=makeRows(j);const t=totals(calcRows);const wrap=document.querySelector('.est-wrap');if(!wrap)return;calcRows.forEach(r=>{const el=wrap.querySelector('[data-est-result="'+r.idx+'"]');if(el)el.innerHTML=`<span>예상 사용량 <b>${qty(r.quantity)} ${r.unit}</b></span><span>예상 금액 <b>${won(r.amount)}</b></span>`;const src=wrap.querySelector('[data-est-source="'+r.idx+'"]');if(src)src.textContent=(r.source||'소요량 직접 입력 필요')+(r.why?' · '+r.why:'')+(r.density?' · 비중 '+r.density:'')});const total=wrap.querySelector('.est-total');if(total)total.innerHTML=`<span>총 사용량 <b>${qty(t.L)} L · ${qty(t.kg)} kg</b></span><span>총 자재비 <b>${won(t.amount)}</b></span>`;const missing=wrap.querySelector('.est-warn');if(missing){missing.textContent=`단가 미입력 또는 단위·비중 정보 부족 품목 ${t.missing}개가 합계에서 제외되었습니다.`;missing.hidden=!t.missing}else if(t.missing){const p=document.createElement('p');p.className='est-warn';p.textContent=`단가 미입력 또는 단위·비중 정보 부족 품목 ${t.missing}개가 합계에서 제외되었습니다.`;total&&total.after(p)}}
+function csv(){const j=selectedJob();if(!j)return;const rows=makeRows(j);const data=[['견적명','면적(㎡)','손실률(%)','도장사양','제품명','구분','단위','이론소요량','도장횟수','예상사용량','단가','예상금액','계산근거']];rows.forEach(r=>data.push([j.name,j.area,j.loss,j.system,r.name,r.label,r.unit,r.rate,r.coats,r.quantity,r.price,r.amount,r.source||r.why]));const q=v=>{const s=String(v??'');return/[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};const blob=new Blob(['\ufeff'+data.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=(j.name||'도장견적').replace(/[\\/:*?"<>|]/g,'_')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},1200)}
+function setField(el){const j=selectedJob();if(!j)return;const id=el.id;if(id==='est-name')j.name=el.value;else if(id==='est-area')j.area=el.value;else if(id==='est-loss')j.loss=el.value;else if(id==='est-system'){j.system=el.value;j.overrides={};dbRender();return}
+ if(el.dataset.estRate!==undefined){j.overrides=j.overrides||{};j.overrides[el.dataset.estRate]=j.overrides[el.dataset.estRate]||{};j.overrides[el.dataset.estRate].rate=el.value}
+ if(el.dataset.estRateunit!==undefined){j.overrides=j.overrides||{};j.overrides[el.dataset.estRateunit]=j.overrides[el.dataset.estRateunit]||{};j.overrides[el.dataset.estRateunit].rateUnit=el.value}
+ if(el.dataset.estCoats!==undefined){j.overrides=j.overrides||{};j.overrides[el.dataset.estCoats]=j.overrides[el.dataset.estCoats]||{};j.overrides[el.dataset.estCoats].coats=Math.max(1,Math.min(20,Math.floor(num(el.value)||1)));}
+ if(el.dataset.estPrice!==undefined){priceMap()[el.dataset.estPrice]={price:el.value}}
+ refresh();}
+document.addEventListener('input',e=>{const el=e.target;if(el.closest&&el.closest('.est-wrap')&&(el.id.startsWith('est-')||el.dataset.estRate!==undefined||el.dataset.estPrice!==undefined||el.dataset.estCoats!==undefined)){setField(el)}});
+document.addEventListener('change',e=>{const el=e.target;if(el.closest&&el.closest('.est-wrap')&&(el.id.startsWith('est-')||el.dataset.estRate!==undefined||el.dataset.estRateunit!==undefined||el.dataset.estPrice!==undefined||el.dataset.estCoats!==undefined)){setField(el);persist()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-est]');if(!b)return;const a=b.dataset.est,j=selectedJob();if(a==='new'){const n=freshJob();EST.jobs.unshift(n);EST.active=n.id;persist();dbRender()}else if(a==='save'){if(!j)return;persist()?toast('견적을 기기에 저장했습니다'):toast('저장 실패: 기기 저장공간을 확인하세요')}else if(a==='rename'){if(!j)return;const v=prompt('견적명을 입력하세요',j.name||'');if(v!==null){j.name=v.trim()||j.name;persist();dbRender()}}else if(a==='delete'){if(!j||!confirm('현재 견적을 삭제할까요?'))return;EST.jobs=EST.jobs.filter(x=>x.id!==j.id);EST.active=EST.jobs[0]?.id||'';persist();dbRender()}else if(a==='csv')csv()});
+document.addEventListener('change',e=>{if(e.target.id==='est-job'){EST.active=e.target.value;dbRender()}});
+window.estView=estView;window.ActivityEstimator={get state(){return EST},snapshot:()=>JSON.parse(JSON.stringify(EST)),restore:(v,replace)=>{if(!v||typeof v!=='object')return;if(replace){EST={jobs:Array.isArray(v.jobs)?v.jobs:[],active:v.active||'',prices:v.prices||{}}}else{EST.jobs=EST.jobs||[];(v.jobs||[]).forEach(x=>{const i=EST.jobs.findIndex(y=>y.id===x.id);if(i>=0)EST.jobs[i]=x;else EST.jobs.push(x)});EST.prices={...EST.prices,...(v.prices||{})};if(!EST.active&&v.active)EST.active=v.active}persist()},calculate:makeRows,totals};
+})();
+
+</script>
 </body></html>
