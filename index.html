@@ -643,6 +643,20 @@ html body #ti2 input.i:not([type=checkbox]):not([type=radio]):not([type=file]){f
 .act-ai-actions button.primary{background:var(--ac,#3f8f6f);border-color:var(--ac,#3f8f6f);color:#fff}
 .act-ai-status{font-size:12px;color:var(--ac,#3f8f6f);min-height:18px;margin-top:7px}
 @media(min-width:561px){#act-ai-panel{align-items:center}#act-ai-sheet{border-radius:22px;max-height:85vh}}
+
+.act-ai-step{border:1px solid var(--ln,#e3e7ef);border-radius:13px;padding:12px;margin:12px 0;background:var(--cd,#fff)}
+.act-ai-step h4{font-size:14px;margin:0 0 7px;color:var(--tx,#1d2733)}
+.act-ai-step p{font-size:11px;line-height:1.5;color:var(--mu,#7c879b);margin:5px 0 9px}
+.act-ai-step .act-ai-area{min-height:100px}
+.act-ai-step .act-ai-area.tall{min-height:155px}
+.act-ai-chip{display:inline-block;border-radius:20px;background:var(--in,#f5f7fb);padding:4px 8px;font-size:10px;color:var(--mu,#7c879b);margin:2px 3px 2px 0}
+.act-ai-preview{border:1px solid var(--ln,#e3e7ef);border-radius:10px;padding:9px;margin-top:8px;max-height:240px;overflow:auto;font-size:11px;line-height:1.5}
+.act-ai-preview .item{padding:6px 0;border-bottom:1px solid var(--ln,#e3e7ef)}
+.act-ai-preview .item:last-child{border-bottom:0}
+.act-ai-preview .old{color:var(--mu,#7c879b)}
+.act-ai-check{display:flex;align-items:center;gap:8px;font-size:12px;margin:9px 0}
+.act-ai-check input{width:18px;height:18px}
+.act-ai-actions button:disabled{opacity:.45;cursor:not-allowed}
 </style>
 
 <style id="activity-estimator-style">.est-wrap{display:flex;flex-direction:column;gap:12px}.est-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:4px 2px}.est-top b{font-size:17px}.est-top small{display:block;color:var(--mu);font-size:12px;margin-top:4px}.est-tag{font-size:10px;color:var(--ac);background:var(--in);padding:5px 8px;border-radius:20px;white-space:nowrap}.est-card{background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:10px}.est-card label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mu);font-weight:650}.est-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.est-actions{display:flex;flex-wrap:wrap;gap:7px}.est-actions button{background:var(--in);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700}.est-actions .danger{color:#c34b55}.est-sec{display:flex;justify-content:space-between;align-items:center}.est-sec span{font-size:11px;color:var(--mu)}.est-row{padding:11px 0;border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:8px}.est-rowhead b{display:block;font-size:13px}.est-rowhead small,.est-source{display:block;color:var(--mu);font-size:10.5px;margin-top:3px}.est-result{display:flex;justify-content:space-between;gap:8px;background:var(--in);border-radius:9px;padding:9px;font-size:11px}.est-result b{display:block;color:var(--ac);font-size:13px;margin-top:2px}.est-total{border-top:1px solid var(--ln);padding-top:12px;display:flex;justify-content:space-between;gap:8px;font-size:12px}.est-total b{display:block;font-size:17px;color:var(--ac);margin-top:3px}.est-note,.est-empty,.est-warn{font-size:11px;line-height:1.55;color:var(--mu);margin:0}.est-warn{color:#b66b28;background:#fff5e8;padding:8px;border-radius:8px}.est-empty{text-align:center;padding:20px}.est-wrap .i{min-width:0}</style>
@@ -659,30 +673,48 @@ html body #ti2 input.i:not([type=checkbox]):not([type=radio]):not([type=file]){f
 
 <button id="act-ai-open" type="button" aria-label="AI 도우미 열기">✦ AI 도우미</button>
 <div id="act-ai-panel" aria-hidden="true">
- <section id="act-ai-sheet" role="dialog" aria-modal="true" aria-label="AI 도우미">
-  <div class="act-ai-head"><strong>Activity AI 도우미</strong><button class="act-ai-close" id="act-ai-close" type="button" aria-label="닫기">×</button></div>
-  <p class="act-ai-note">현재 선택한 Activity의 입력 내용을 바탕으로 AI 요청문을 만듭니다. 요청문을 복사해 ChatGPT에 붙여넣고, 받은 답변을 아래에 붙여넣으면 기존 보고서에 반영할 수 있습니다.</p>
-  <label class="act-ai-label" for="act-ai-task">AI 작업 선택</label>
-  <select class="act-ai-select" id="act-ai-task">
-   <option value="classify">Activity 분류 및 입력항목 추천</option>
-   <option value="report">보고서 문장 정리 및 보완</option>
-   <option value="sales">도료 영업기회 분석 및 다음 행동 제안</option>
-   <option value="source">공사·입찰 자료 사실 추출</option>
-  </select>
-  <label class="act-ai-label" for="act-ai-extra">추가 자료 또는 요청사항 (선택)</label>
-  <textarea class="act-ai-area" id="act-ai-extra" placeholder="공고문, 상담 메모, 현장 정보 등을 붙여넣으세요."></textarea>
-  <div class="act-ai-actions"><button type="button" id="act-ai-build" class="primary">현재 내용으로 AI 요청문 만들기</button></div>
-  <label class="act-ai-label" for="act-ai-prompt">AI 요청문</label>
-  <textarea class="act-ai-area" id="act-ai-prompt" placeholder="AI 요청문이 여기에 생성됩니다."></textarea>
-  <div class="act-ai-actions"><button type="button" id="act-ai-copy" class="primary">요청문 복사</button><button type="button" id="act-ai-clear">초기화</button></div>
-  <label class="act-ai-label" for="act-ai-response">ChatGPT 답변 붙여넣기</label>
-  <textarea class="act-ai-area response" id="act-ai-response" placeholder="ChatGPT가 작성한 답변을 붙여넣으세요."></textarea>
-  <label class="act-ai-label" for="act-ai-dest">답변을 반영할 위치</label>
-  <select class="act-ai-select" id="act-ai-dest">
-   <option value="p">진행사항에 추가</option><option value="q">예정사항에 추가</option><option value="r">지원요청에 추가</option>
-  </select>
-  <div class="act-ai-actions"><button type="button" id="act-ai-apply" class="primary">현재 Activity에 답변 추가</button></div>
-  <div class="act-ai-status" id="act-ai-status" role="status"></div>
+ <section id="act-ai-sheet" role="dialog" aria-modal="true" aria-label="AI 영업정보 Activity 변환 도우미">
+  <div class="act-ai-head"><strong>AI 영업정보 → Activity 보고서</strong><button class="act-ai-close" id="act-ai-close" type="button" aria-label="닫기">×</button></div>
+  <p class="act-ai-note"><b>사용 목적</b><br>ChatGPT가 조사·분석한 영업정보를 가져와 사용자가 기존 Activity 보고서 유형을 선택하면, 해당 양식의 항목별로 변환해 입력합니다. 기존 Activity 분류와 등록된 양식은 변경하지 않습니다.</p>
+  <div class="act-ai-step">
+   <h4>① 영업정보 조사 요청문 만들기</h4>
+   <p>먼저 ChatGPT가 조사할 주제 또는 시장 테마를 입력하세요. 상무님 보고는 테마형 전략보고 기준으로 조사하도록 요청합니다.</p>
+   <label class="act-ai-label" for="act-ai-topic">조사 주제 / 영업 테마</label>
+   <textarea class="act-ai-area" id="act-ai-topic" placeholder="예: 울산 석유화학 플랜트 보수시장과 중방식·내화도료 신규 진입 기회"></textarea>
+   <label class="act-ai-label" for="act-ai-style">조사·분석 보고 스타일</label>
+   <select class="act-ai-select" id="act-ai-style"><option value="field">실전 영업기회 보고서</option><option value="theme">상무님 보고용 테마 전략보고서</option></select>
+   <div class="act-ai-actions"><button type="button" id="act-ai-research-build" class="primary">조사 요청문 생성</button><button type="button" id="act-ai-research-copy">요청문 복사</button></div>
+   <label class="act-ai-label" for="act-ai-research-prompt">ChatGPT 조사 요청문</label>
+   <textarea class="act-ai-area" id="act-ai-research-prompt" placeholder="조사 요청문이 여기에 생성됩니다."></textarea>
+  </div>
+  <div class="act-ai-step">
+   <h4>② ChatGPT 조사 결과 가져오기</h4>
+   <p>ChatGPT에서 조사한 결과 전체를 붙여넣으세요. 원문 URL·게시일·확인일·근거를 포함한 내용을 그대로 가져오는 것이 좋습니다.</p>
+   <label class="act-ai-label" for="act-ai-material">조사·분석 결과 원문</label>
+   <textarea class="act-ai-area tall" id="act-ai-material" placeholder="ChatGPT가 조사한 영업기회 보고서 또는 테마 전략보고서를 여기에 붙여넣으세요."></textarea>
+  </div>
+  <div class="act-ai-step">
+   <h4>③ 사용자가 Activity 보고서 양식 선택</h4>
+   <p>AI가 양식을 임의로 정하지 않습니다. 사용자가 선택한 기존 양식만 대상으로 변환합니다.</p>
+   <label class="act-ai-label" for="act-ai-target">반영할 Activity 양식</label>
+   <select class="act-ai-select" id="act-ai-target"></select>
+   <label class="act-ai-check"><input type="checkbox" id="act-ai-overwrite"> 선택한 양식에 이미 입력된 값도 덮어쓰기</label>
+   <div class="act-ai-actions"><button type="button" id="act-ai-map-build" class="primary">선택 양식에 맞춰 변환 요청문 만들기</button></div>
+   <label class="act-ai-label" for="act-ai-map-prompt">양식 변환 요청문</label>
+   <textarea class="act-ai-area tall" id="act-ai-map-prompt" placeholder="선택한 Activity 양식의 항목과 기존 값이 포함된 변환 요청문이 여기에 생성됩니다."></textarea>
+   <div class="act-ai-actions"><button type="button" id="act-ai-map-copy" class="primary">변환 요청문 복사</button></div>
+  </div>
+  <div class="act-ai-step">
+   <h4>④ ChatGPT 변환 결과 검토 및 Activity 반영</h4>
+   <p>ChatGPT가 반환한 JSON 결과를 붙여넣고 먼저 미리보기로 확인하세요. 확인 후에만 선택한 Activity 양식에 저장합니다.</p>
+   <label class="act-ai-label" for="act-ai-response">양식 변환 결과 (JSON)</label>
+   <textarea class="act-ai-area tall" id="act-ai-response" placeholder='예: {"values":{"b0f1":"울산 OO공장 증설공사"},"progress":[],"planned":[],"support_request":""}'></textarea>
+   <div class="act-ai-actions"><button type="button" id="act-ai-preview-btn" class="primary">변환 결과 검토</button><button type="button" id="act-ai-clear">입력 초기화</button></div>
+   <div id="act-ai-preview" class="act-ai-preview" hidden></div>
+   <label class="act-ai-check"><input type="checkbox" id="act-ai-append-progress" checked> 진행·예정·지원요청은 기존 내용 뒤에 추가</label>
+   <div class="act-ai-actions"><button type="button" id="act-ai-apply" class="primary" disabled>검토한 내용을 선택 Activity에 반영</button></div>
+  </div>
+  <div class="act-ai-status" id="act-ai-status" role="status" aria-live="polite"></div>
  </section>
 </div>
 
@@ -2214,74 +2246,117 @@ function obTxt(d,b){const t=String(S.obv||'').trim();if(!t){toast('개요판 내
 
 
 
-/* ===== AI 도우미: 외부 AI 요청문 생성/답변 반영 (API 키 없이 안전하게 동작) ===== */
+/* ===== AI 영업정보 → 사용자가 선택한 Activity 양식 매핑 v43 ===== */
 (function(){
- const byId=id=>document.getElementById(id);
- const panel=byId('act-ai-panel'),status=byId('act-ai-status');
+ const byId=id=>document.getElementById(id),panel=byId('act-ai-panel'),status=byId('act-ai-status');
  const say=m=>{if(status)status.textContent=m};
- const open=()=>{panel.classList.add('on');panel.setAttribute('aria-hidden','false');say('현재 선택한 Activity 내용을 읽을 준비가 되었습니다.')};
+ const open=()=>{panel.classList.add('on');panel.setAttribute('aria-hidden','false');populateTargets();say('조사 결과를 가져와 보고서 유형을 선택하고, 해당 양식에 맞춰 반영할 수 있습니다.')};
  const close=()=>{panel.classList.remove('on');panel.setAttribute('aria-hidden','true')};
- byId('act-ai-open').addEventListener('click',open);
- byId('act-ai-close').addEventListener('click',close);
- panel.addEventListener('click',e=>{if(e.target===panel)close()});
- function currentText(){
-  const c=cur(),d=dat(c.f),parts=[];
-  parts.push('현재 Activity: '+ttl(c));
-  parts.push('분류: '+c.g.id+'. '+c.g.n+' / 양식: '+c.f.o+' ('+c.f.code+')');
-  c.f.bl.forEach((b,bi)=>{
-   parts.push('\n['+(bi+1)+'] '+b.t);
+ byId('act-ai-open').addEventListener('click',open);byId('act-ai-close').addEventListener('click',close);panel.addEventListener('click',e=>{if(e.target===panel)close()});
+ const targetValue=(g,s,o)=>`${g}:${s}:${o}`;
+ function populateTargets(){
+  const sel=byId('act-ai-target');if(!sel)return;const old=sel.value,opts=[];
+  GRP.forEach((g,gi)=>g.sets.forEach((st,si)=>st.forms.forEach((f,fi)=>opts.push({v:targetValue(gi,si,fi),t:`${g.id}. ${g.n}${st.biz?' · '+st.biz:''} / ${f.code} · ${f.o}`}))));
+  sel.innerHTML=opts.map(x=>`<option value="${x.v}">${x.t}</option>`).join('');
+  const cv=targetValue(S.g,S.s,S.o);sel.value=opts.some(x=>x.v===old)?old:cv;
+ }
+ function selectedTarget(){const p=byId('act-ai-target').value.split(':').map(Number);if(p.length!==3||p.some(x=>!Number.isInteger(x)))throw new Error('Activity 양식을 선택해 주세요.');const [gi,si,fi]=p,g=GRP[gi],st=g&&g.sets[si],f=st&&st.forms[fi];if(!f)throw new Error('선택한 Activity 양식을 확인할 수 없습니다.');return{gi,si,fi,g,st,f};}
+ function formSchema(f){
+  const blocks=[],d=dat(f);
+  f.bl.forEach((b,bi)=>{
+   const x={index:bi,title:b.t,type:b.k,fields:[]};
    if(b.k==='kv'){
-    (b.f||[]).forEach((x,i)=>{const v=d.v[bi+'.'+i];if(v!==undefined&&String(v).trim())parts.push(x.g+' / '+x.l+': '+v)});
+    (b.f||[]).forEach((z,i)=>x.fields.push({id:`b${bi}f${i}`,group:z.g,label:z.l}));
    }else if(b.k==='grid'){
-    const rows=eg(b,bi,d);
-    b.rows.forEach((name,ri)=>{const vals=(rows[ri]||[]).map((v,ci)=>b.cols[ci].l+': '+(v||'')).filter(x=>!/:\s*$/.test(x));if(vals.length)parts.push(name+' — '+vals.join(' / '))});
+    b.rows.forEach((rn,ri)=>b.cols.forEach((c,ci)=>{if(!c.c)x.fields.push({id:`b${bi}r${ri}c${ci}`,row:rn,group:c.g,label:c.l});}));
    }else{
-    el(b,bi,d).forEach((r,ri)=>{const vals=(r||[]).map((v,ci)=>(b.cols[ci]||('항목'+(ci+1)))+': '+(v||'')).filter(x=>!/:\s*$/.test(x));if(vals.length)parts.push('행 '+(ri+1)+' — '+vals.join(' / '))});
+    const rows=el(b,bi,d);x.columns=b.cols.map((c,ci)=>({index:ci,label:c}));x.rows=rows.map((r,ri)=>({index:ri,values:r}));rows.forEach((r,ri)=>b.cols.forEach((c,ci)=>x.fields.push({id:`b${bi}r${ri}c${ci}`,row:(r[0]||`행 ${ri+1}`),label:c})));
    }
+   blocks.push(x);
   });
-  if(d.p&&d.p.some(x=>String(x||'').trim()))parts.push('\n[진행사항]\n'+d.p.filter(x=>String(x||'').trim()).join('\n'));
-  if(d.q&&d.q.some(x=>String(x||'').trim()))parts.push('\n[예정사항]\n'+d.q.filter(x=>String(x||'').trim()).join('\n'));
-  if(d.r)parts.push('\n[지원요청]\n'+d.r);
-  return parts.join('\n');
+  return blocks;
  }
- const tasks={
-  classify:'입력된 사실을 검토해 이 Activity 양식에서 빠진 항목과 적합한 입력 위치를 추천하세요. 사실과 추정을 분리하고, 근거가 없는 값은 만들지 마세요.',
-  report:'입력된 사실을 바탕으로 보고서 문장을 간결하고 전문적으로 정리하세요. 원래 의미와 수치, 업체명, 날짜를 바꾸지 말고 확인되지 않은 내용은 추가하지 마세요.',
-  sales:'KCC 도료 영업 관점에서 실제 매출 연결 가능성, 접근 대상, 추천 제품군(제품 사양은 확인된 자료가 있을 때만), 예상 투입 시점, 오늘 실행할 다음 행동을 분석하세요. 사실·영업판단·확인 필요사항을 구분하고 금액이나 물량을 임의로 추정하지 마세요.',
-  source:'첨부·입력된 공사 또는 입찰 자료에서 확인 가능한 사실만 항목별로 추출하세요. 게시일, 공사명, 위치, 발주처, 시공사, 단계, 일정, 공종, 금액, 원문 출처를 분리하고 확인되지 않은 항목은 미확인으로 표시하세요.'
- };
- byId('act-ai-build').addEventListener('click',()=>{
-  const task=byId('act-ai-task').value,extra=byId('act-ai-extra').value.trim();
-  const prompt=[
-   '당신은 건축·공업·플랜트 도료 영업 업무를 지원하는 분석 보조자입니다.',
-   '아래 Activity 데이터를 기준으로 작업하세요.',
-   '중요 원칙: 입력되지 않은 사실, 업체 담당자, 일정, 물량, 매출액, 제품 성능을 지어내지 마세요. 확인된 사실과 분석 의견 및 확인 필요사항을 구분하세요. 도료 제품의 사용량·건조시간·재도장 간격·도장 사양은 최신 제조사 기술자료가 없으면 단정하지 마세요.',
-   '요청 작업: '+tasks[task],
-   '\n[현재 Activity 데이터]\n'+currentText(),
-   extra?'\n[추가 자료 및 요청사항]\n'+extra:'',
-   '\n출력은 한국어로, 현업에서 바로 이해할 수 있게 표 또는 짧은 항목으로 작성하세요.'
-  ].filter(Boolean).join('\n');
-  byId('act-ai-prompt').value=prompt;say('AI 요청문을 만들었습니다. 복사해 ChatGPT에 붙여넣으세요.');
- });
- async function copyText(t){
-  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true}}catch(e){}
-  const ta=byId('act-ai-prompt');ta.focus();ta.select();
-  try{return document.execCommand('copy')}catch(e){return false}
+ function readExisting(t){
+  const d=dat(t.f),out={};
+  t.f.bl.forEach((b,bi)=>{
+   if(b.k==='kv')(b.f||[]).forEach((z,i)=>{const v=d.v[`${bi}.${i}`];if(v!==undefined&&String(v).trim())out[`b${bi}f${i}`]=String(v)});
+   else if(b.k==='grid'){const a=eg(b,bi,d);b.rows.forEach((rn,ri)=>b.cols.forEach((c,ci)=>{if(!c.c&&a[ri]&&String(a[ri][ci]??'').trim())out[`b${bi}r${ri}c${ci}`]=String(a[ri][ci])}));}
+   else{const a=el(b,bi,d);a.forEach((r,ri)=>r.forEach((v,ci)=>{if(String(v??'').trim())out[`b${bi}r${ri}c${ci}`]=String(v)}));}
+  });
+  return out;
  }
- byId('act-ai-copy').addEventListener('click',async()=>{
-  const t=byId('act-ai-prompt').value;if(!t.trim()){say('먼저 AI 요청문을 만들어 주세요.');return}
-  say(await copyText(t)?'요청문을 복사했습니다. ChatGPT에 붙여넣으세요.':'복사에 실패했습니다. 요청문을 길게 눌러 직접 복사하세요.');
+ function schemaText(t){
+  const blocks=formSchema(t.f),existing=readExisting(t);
+  const meta={};if(!t.f.bl[0].lay){const d=dat(t.f);['biz','nm','act'].forEach(k=>{if(d.t&&d.t[k])meta[k]=d.t[k]})}
+  const metaFields={};if(!t.st.biz)metaFields.biz='사업부';if(!t.st.biz&&!t.f.bl[0].lay)metaFields.nm=t.f.nl||t.st.nl;if(!t.f.bl[0].lay)metaFields.act='활동 내용';
+  return {form:{category:t.g.n,category_id:t.g.id,section:t.st.st,business:t.st.biz||'',code:t.f.code,name:t.f.o,meta_fields:metaFields,blocks},existing:{meta,values:existing,progress:(dat(t.f).p||[]).filter(Boolean),planned:(dat(t.f).q||[]).filter(Boolean),support_request:dat(t.f).r||''}};
+ }
+ const themeSections='① 핵심 전략 및 결론 ② 시장 정의와 TAM·SAM·SOM(근거가 있을 때만) ③ 시장 성장·투자 동향 ④ 발주처·수요기업 및 주요 프로젝트 ⑤ 원청·설계·감리·전문업체·유통 구조와 구매 결정 ⑥ 경쟁사·기존 사양·KCC 공급 현황 ⑦ 미진입 시장과 진입 장벽 ⑧ KCC 제품군 교차판매 ⑨ 잠재매출·제안매출·견적매출·수주매출·실제매출 구분 ⑩ 최소 5개의 연계 영업전략 ⑪ 본부·상무 지원 및 의사결정 ⑫ 실행계획과 성과지표';
+ byId('act-ai-research-build').addEventListener('click',()=>{
+  const topic=byId('act-ai-topic').value.trim();if(!topic)return say('조사 주제를 입력해 주세요.');
+  const style=byId('act-ai-style').value;
+  const standard='울산 전 지역을 기본으로 KCC 도료·건축자재 영업기회를 조사한다. 시장범위는 건축(신축·재도장·공동주택·정비사업·상업시설), 플랜트(정유·석유화학·발전·산업설비·탱크·배관), 리피니쉬, 공업(자동차·조선·기계·철구조물·제조시설), 내화, 우레아·특수방수, MAS·조달, 포장재, 공공·민간 투자, 건축자재, 도장장비, 상품, 인테리어 및 연관시장이다. 신규시장으로 AI 데이터센터, 국가산단 고도화, 반도체·클린룸, 이차전지, 수소·에너지저장, 신재생에너지, 저온물류, 환경·폐수, 도로·교량, 병원·학교, 식품·농축산, 노후공장 보수, 유휴부지 재생, 모듈러 건축, 선박·해양구조물, 산업용 바닥·특수코팅, 시설물 장기보수를 함께 살핀다. KCC 제품군은 건축 수성·유성, 에폭시·우레탄·폴리우레아, 중방식·방청·내열, 내화, 리피니쉬·공업·선박·플랜트 도료, 석고보드·미네랄울·단열재·창호·바닥재, 도장장비·상품을 검토하되 실제 적용은 공식 TDS·시방서로 확인한다. 공식 원문을 우선 확인하고 게시일·확인일·원문 URL을 제시한다. 확인 사실·분석 판단·전략 제안을 분리한다. 공사비 전체를 도료 매출로 간주하지 않고 실제 도료·자재비만 분석한다. 확인되지 않은 업체·담당자·연락처·일정·매출·시장점유율을 만들지 않는다. 잠재매출·제안매출·견적매출·수주매출·실제매출을 구분하고 추정에는 가정·산식·신뢰도를 표시한다. 각 기회에서 제품·거래처·설계·시공·유지보수로 이어지는 후속 영업을 최소 5개 검토한다.';
+  const body=style==='theme'?`상무님 보고용 테마 전략보고서로 조사·분석한다. 테마는 단일 공사 소개가 아니라 울산 전체 시장과 KCC의 시장점유율 확대 관점으로 분석한다. 보고서 구조: ${themeSections}. 각 테마마다 시장에서 KCC가 놓친 부분, 경쟁사 대비 열세, 본부 차원의 지원, 지원 효과와 미지원 위험, 임원 의사결정 사항을 연결한다.`:'오늘 실행할 수 있는 구체적인 영업기회 보고서를 작성한다. 각 기회에 공사명·위치·발주처·시공사·공사단계·예상 일정·도료 적용 부위·접근 대상·원문 링크·오늘 할 행동을 포함하고, 오늘 실행할 기회와 30~180일 선행판촉을 구분한다.';
+  const prompt=`[역할]\n당신은 KCC 울산 도료·건축자재 영업전략 파트너다.\n\n[우선 조사 원천]\nKCC 공식 홈페이지·제품자료, 울산시 및 5개 구·군 공고·계약정보, 나라장터 입찰·낙찰·MAS, 건축HUB·세움터·국토교통부 건축 인허가·착공·준공자료, KISCON, 공기업·공공기관 발주계획, 산업단지·기업 투자 및 공장 신설·증설·보수 발표, 설계용역·사전규격, 민간 투자·개발사업 공개정보를 우선 확인한다. 유료정보가 필요하면 서비스명·제공정보·유료 여부·무료 대체경로를 구분한다.\n\n[조사 주제]\n${topic}\n\n[조사 방식]\n${standard}\n\n[보고서 방식]\n${body}\n\n[자료 원칙]\n- 공식기관·발주처·기업·조달 원문을 우선한다. 원문 링크가 없으면 확인 불가로 표시한다.\n- 공사 단계와 게시일을 확인하고 중복 프로젝트를 제거한다.\n- 시장 전체 규모와 실제 접근 가능한 시장을 구분한다.\n- 제품 적용은 KCC 공식 TDS·시방서로 확인하며, 근거가 없으면 적용 가능성 또는 확인 필요로 표현한다.\n- 조사 시점의 최신 정보를 확인하고, 자료의 게시일과 확인일을 명시한다.\n\n[출력]\n한국어로 작성하고 핵심 결론부터 제시한다. 출처·근거 표를 포함한다. 사실·판단·제안을 명확히 구분한다. 자료가 부족한 항목은 임의로 채우지 말고 미확인으로 남긴다.`;
+  byId('act-ai-research-prompt').value=prompt;say('조사 요청문을 만들었습니다. 복사해 ChatGPT에 전달한 뒤 조사 결과를 아래에 붙여넣으세요.');
  });
- byId('act-ai-clear').addEventListener('click',()=>{
-  ['act-ai-extra','act-ai-prompt','act-ai-response'].forEach(id=>byId(id).value='');say('입력창을 초기화했습니다.');
+ async function copy(id){const el=byId(id),t=el.value||'';if(!t.trim()){say('먼저 요청문을 생성해 주세요.');return}try{await navigator.clipboard.writeText(t);say('요청문을 복사했습니다. ChatGPT에 붙여넣으세요.')}catch(e){el.focus();el.select();try{document.execCommand('copy');say('요청문을 복사했습니다.')}catch(_){say('복사에 실패했습니다. 입력창 내용을 직접 복사해 주세요.')}}}
+ byId('act-ai-research-copy').addEventListener('click',()=>copy('act-ai-research-prompt'));
+ const invalidateMapping=msg=>{pending=null;byId('act-ai-preview').hidden=true;byId('act-ai-apply').disabled=true;byId('act-ai-map-prompt').value='';say(msg)};
+ byId('act-ai-target').addEventListener('change',()=>invalidateMapping('Activity 양식이 변경되었습니다. 새 양식 기준으로 변환 요청문을 다시 만들어 주세요.'));
+ byId('act-ai-material').addEventListener('input',()=>invalidateMapping('조사 결과가 변경되었습니다. 변경된 내용으로 양식 변환 요청문을 다시 만들어 주세요.'));
+ byId('act-ai-map-build').addEventListener('click',()=>{
+  try{
+   const material=byId('act-ai-material').value.trim();if(!material)throw new Error('먼저 ChatGPT 조사 결과를 붙여넣으세요.');
+   const t=selectedTarget(),schema=schemaText(t),db=dbContext('linked',material,byId('act-ai-topic').value);
+   const prompt=`[역할]\n당신은 KCC 울산 도료영업 Activity 보고서 편집 담당자다. 아래 조사 결과를 사용자가 선택한 기존 Activity 양식의 항목별로 정확하게 배치한다.\n\n[절대 원칙]\n- 선택된 양식과 항목명을 변경하지 않는다. 새로운 항목을 만들거나 다른 Activity 유형으로 바꾸지 않는다.\n- 조사 원문에 없는 사실·업체명·담당자·연락처·날짜·금액·물량을 만들어내지 않는다. 확인되지 않으면 빈 문자열로 둔다.\n- 같은 사실을 여러 칸에 중복 입력하지 않는다. 긴 분석을 한 칸에 통째로 넣지 말고 각 항목의 목적에 맞게 요약한다.\n- 출처 URL, 게시일, 확인일, 확인 필요사항은 해당 양식의 적절한 항목 또는 진행사항에 보존한다.\n- 기존 입력값은 사용자가 덮어쓰기 선택을 하지 않는 한 유지한다.\n- 시장·테마 분석 결과라면 핵심 사실과 실행 가능한 영업활동을 Activity에 맞게 압축하고, 전체 테마보고서의 결론을 진행/예정/지원요청으로 구분한다.\n- JSON 외의 설명이나 Markdown 코드펜스를 출력하지 않는다.\n- 양식의 meta_fields가 있으면 해당 키만 meta 객체에 채운다.\n- list 형식 블록은 기존 행의 field id로 채우고, 기존 행 외에 새 행이 꼭 필요할 때만 list_rows 객체에 블록 번호별 배열로 추가한다. list_rows 예: {"1":[{"도장사양":"외부 수성","현장스펙/당사제품":"제품명","물량":"100","단위":"L"}]}. 열 이름은 선택 양식에 있는 실제 열 이름만 사용한다.\n\n[사용자가 선택한 Activity 양식 및 기존 값]\n${JSON.stringify(schema)}\n\n[AI가 조사한 영업정보 원문]\n${material}\n\n[내부 참고자료: 사용자 Activity DB]\n${db}\n\n[반환 형식]\n아래 JSON 구조를 정확히 따른다. values 객체에는 위 양식 스키마에 존재하는 field id만 사용한다. kv·grid·list 모두 field id를 그대로 쓴다. 값은 문자열로 작성한다. 수식/합계 열은 제외한다. form.meta_fields에 제시된 키만 meta 객체에 넣는다. progress와 planned는 문자열 배열, support_request는 문자열, uncertainties는 확인이 필요한 사항 배열, sources는 실제 원문 URL 배열이다.\n{"meta":{"act":"활동 내용"},"values":{"b0f1":"값"},"list_rows":{"1":[{"도장사양":"외부 수성","현장스펙/당사제품":"제품명"}]},"progress":["진행사항"],"planned":["예정사항"],"support_request":"지원요청","uncertainties":["미확인 사항"],"sources":["https://실제원문주소"]}`;
+   byId('act-ai-map-prompt').value=prompt;say(`선택 양식 ${t.f.code} · ${t.f.o}의 항목과 내부 참고자료를 연결했습니다. 변환 요청문을 복사해 ChatGPT에 전달하세요.`);
+  }catch(e){say(e.message||String(e))}
  });
+ byId('act-ai-map-copy').addEventListener('click',()=>copy('act-ai-map-prompt'));
+ let pending=null;
+ function parseAnswer(){
+  const raw=byId('act-ai-response').value.trim();if(!raw)throw new Error('ChatGPT의 변환 결과를 붙여넣으세요.');
+  let s=raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();const a=s.indexOf('{'),z=s.lastIndexOf('}');if(a<0||z<a)throw new Error('JSON 객체를 찾지 못했습니다. ChatGPT에 JSON 형식으로 다시 요청하세요.');
+  const obj=JSON.parse(s.slice(a,z+1));if(!obj||typeof obj!=='object'||Array.isArray(obj)||!obj.values||typeof obj.values!=='object'||Array.isArray(obj.values))throw new Error('반환 결과에 values 객체가 없습니다.');return obj;
+ }
+ function makePreview(){
+  const t=selectedTarget(),obj=parseAnswer(),schema=schemaText(t),known=new Set();schema.form.blocks.forEach(b=>b.fields.forEach(f=>known.add(f.id)));
+  const existing=schema.existing.values||{},overwrite=byId('act-ai-overwrite').checked,changes=[],unknownIds=Object.keys(obj.values).filter(id=>!known.has(id));
+  Object.entries(obj.values).forEach(([id,v])=>{if(!known.has(id)||v===null||v===undefined||typeof v==='object')return;const val=String(v).trim();if(!val)return;const old=existing[id]||'';if(old&&!overwrite)return;changes.push({id,old,value:val})});
+  pending={target:t,obj,changes,overwrite,allowedMeta:Object.keys(schema.form.meta_fields||{})};
+  const names={};schema.form.blocks.forEach(b=>b.fields.forEach(f=>names[f.id]=`${b.title} / ${f.row?f.row+' / ':''}${f.group?f.group+' / ':''}${f.label}`));
+  const box=byId('act-ai-preview');let out=`<b>반영 대상:</b> ${esc(t.f.code+' · '+t.f.o)}<br><b>새로 채울 항목:</b> ${changes.length}개<br>`;
+  if(changes.length)out+=changes.map(c=>`<div class="item"><b>${esc(names[c.id]||c.id)}</b><br>${c.old?`<span class="old">기존: ${esc(c.old)} → </span>`:''}${esc(c.value)}</div>`).join('');else out+='<div class="item">양식에 반영할 새 항목이 없습니다. field ID와 기존 값 또는 덮어쓰기 설정을 확인하세요.</div>';
+  const prog=Array.isArray(obj.progress)?obj.progress.filter(x=>String(x||'').trim()).length:0,plan=Array.isArray(obj.planned)?obj.planned.filter(x=>String(x||'').trim()).length:0,listRows=obj.list_rows&&typeof obj.list_rows==='object'?Object.values(obj.list_rows).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0):0;
+  out+=`<div class="item">추가 목록 행 ${listRows}건 · 진행사항 ${prog}건 · 예정사항 ${plan}건 · 지원요청 ${obj.support_request? '있음':'없음'} · 미확인 사항 ${(Array.isArray(obj.uncertainties)?obj.uncertainties.length:0)}건 · 출처 ${(Array.isArray(obj.sources)?obj.sources.length:0)}건 · 미인식 field ID ${unknownIds.length}개</div>`;
+  if(obj.list_rows&&typeof obj.list_rows==='object')Object.entries(obj.list_rows).forEach(([bi,rows])=>{const b=t.f.bl[Number(bi)];if(!b||b.k!=='list'||!Array.isArray(rows))return;rows.forEach((item,ri)=>{const vals=Array.isArray(item)?item.map((v,ci)=>`${b.cols[ci]||('열'+(ci+1))}: ${v}`).filter(x=>!/:\s*$/.test(x)):item&&typeof item==='object'?Object.entries(item).map(([k,v])=>`${k}: ${v}`):[];if(vals.length)out+=`<div class="item"><b>${esc(b.t)} · 추가 행 ${ri+1}</b><br>${vals.map(esc).join('<br>')}</div>`})});
+  if(Array.isArray(obj.uncertainties)&&obj.uncertainties.length)out+=`<div class="item"><b>확인 필요</b><br>${obj.uncertainties.map(esc).join('<br>')}</div>`;
+  if(Array.isArray(obj.sources)&&obj.sources.length)out+=`<div class="item"><b>출처</b><br>${obj.sources.map(esc).join('<br>')}</div>`;
+  box.innerHTML=out;box.hidden=false;const auditCount=(Array.isArray(obj.sources)?obj.sources.length:0)+(Array.isArray(obj.uncertainties)?obj.uncertainties.length:0);byId('act-ai-apply').disabled=changes.length===0&&listRows===0&&!(prog||plan||obj.support_request||auditCount);say('변환 결과를 검토했습니다. 항목 배치와 확인 필요사항을 확인한 뒤 반영하세요.');
+ }
+ byId('act-ai-preview-btn').addEventListener('click',()=>{try{makePreview()}catch(e){pending=null;byId('act-ai-preview').hidden=true;byId('act-ai-apply').disabled=true;say('검토 실패: '+(e.message||e))}});
+ byId('act-ai-overwrite').addEventListener('change',()=>{if(byId('act-ai-preview').hidden)return;try{makePreview()}catch(e){say(e.message||String(e))}});
  byId('act-ai-apply').addEventListener('click',async()=>{
-  const answer=byId('act-ai-response').value.trim();if(!answer){say('먼저 ChatGPT 답변을 붙여넣으세요.');return}
-  const c=cur(),d=dat(c.f),dest=byId('act-ai-dest').value;
-  if(dest==='r')d.r=(d.r?d.r+'\n\n':'')+'[AI 검토 답변]\n'+answer;
-  else {const arr=d[dest]||(d[dest]=['']);const clean=arr.filter(x=>String(x||'').trim());clean.push('[AI 검토 답변]\n'+answer);d[dest]=clean.length?clean:[''];}
-  if(!await sv()){say('저장에 실패했습니다. 백업을 내려받고 저장공간을 확인하세요.');return}render();say('현재 Activity의 '+(dest==='p'?'진행사항':dest==='q'?'예정사항':'지원요청')+'에 답변을 추가했습니다. 내용을 확인하세요.');
+  if(!pending)return say('먼저 변환 결과 검토를 실행하세요.');
+  const snapshot=JSON.parse(JSON.stringify(D));
+  try{
+   const {target:t,obj,changes}=pending,d=dat(t.f);
+   changes.forEach(c=>{const m=/^b(\d+)(?:f(\d+)|r(\d+)c(\d+))$/.exec(c.id);if(!m)return;const bi=+m[1],b=t.f.bl[bi];if(!b)return;if(m[2]!==undefined){d.v[`${bi}.${+m[2]}`]=c.value;return}const ri=+m[3],ci=+m[4];if(b.k==='grid'){const a=eg(b,bi,d);if(a[ri])a[ri][ci]=c.value}else if(b.k==='list'){const a=el(b,bi,d);if(a[ri])a[ri][ci]=c.value}});
+   const append=byId('act-ai-append-progress').checked;
+   if(obj.list_rows&&typeof obj.list_rows==='object'){Object.entries(obj.list_rows).forEach(([biText,rows])=>{const bi=Number(biText),b=t.f.bl[bi];if(!b||b.k!=='list'||!Array.isArray(rows))return;const a=el(b,bi,d);rows.forEach((item,ri)=>{const row=Array(b.cols.length).fill('');if(Array.isArray(item)){item.forEach((v,ci)=>{if(ci<b.cols.length)row[ci]=String(v??'')})}else if(item&&typeof item==='object'){Object.entries(item).forEach(([label,v])=>{const ci=b.cols.indexOf(label);if(ci>=0)row[ci]=String(v??'')})}if(!row.some(v=>String(v).trim()))return;a.push(row)})})}
+   const cleanList=x=>Array.isArray(x)?x.map(v=>String(v??'').trim()).filter(Boolean):[];
+   if(obj.progress&&Array.isArray(obj.progress)){const v=cleanList(obj.progress);if(v.length)d.p=append?[...(d.p||[]).filter(x=>String(x||'').trim()),...v]:v}
+   if(obj.planned&&Array.isArray(obj.planned)){const v=cleanList(obj.planned);if(v.length)d.q=append?[...(d.q||[]).filter(x=>String(x||'').trim()),...v]:v}
+   const auditNotes=[...cleanList(obj.sources).map(x=>'출처: '+x),...cleanList(obj.uncertainties).map(x=>'확인 필요: '+x)];if(auditNotes.length)d.p=[...(d.p||[]).filter(x=>String(x||'').trim()),...auditNotes];
+   if(obj.support_request&&String(obj.support_request).trim())d.r=append?[d.r,String(obj.support_request).trim()].filter(Boolean).join('\n\n'):String(obj.support_request).trim();
+   if(!t.f.bl[0].lay){d.t=d.t||{};const meta=obj.meta&&typeof obj.meta==='object'?obj.meta:{};pending.allowedMeta.forEach(k=>{if(['biz','nm','act'].includes(k)&&meta[k]&&(!d.t[k]||byId('act-ai-overwrite').checked))d.t[k]=String(meta[k])})}
+   S.g=t.gi;S.s=t.si;S.o=t.fi;S.step=0;
+   if(!await sv()){D=snapshot;render();throw new Error('저장에 실패해 변경 내용을 원래 상태로 되돌렸습니다. 기기 저장공간과 백업을 확인하세요.')}
+   render();pending=null;byId('act-ai-apply').disabled=true;say(`${t.f.code} · ${t.f.o} 양식에 반영하고 저장했습니다. 화면에서 입력 내용을 확인하세요.`);toast(`${t.f.code} Activity 양식에 AI 분석 내용을 반영했습니다.`);
+  }catch(e){say(e.message||String(e))}
  });
+ byId('act-ai-clear').addEventListener('click',()=>{['act-ai-topic','act-ai-research-prompt','act-ai-material','act-ai-map-prompt','act-ai-response'].forEach(id=>byId(id).value='');byId('act-ai-preview').hidden=true;byId('act-ai-apply').disabled=true;pending=null;say('AI 조사·변환 입력창을 초기화했습니다. 저장된 Activity 보고서는 변경하지 않았습니다.')});
 })();
 
 pdl();initReportStorage().then(()=>render());
