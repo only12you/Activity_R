@@ -839,7 +839,19 @@ function prog(b,bi,d){const si=b.f.findIndex(x=>x.l=='공사시작'),ei=b.f.find
  const pm=s=>{const m=/(\d{2,4})\D+(\d{1,2})/.exec(s||'');return m?(+m[1]<100?2000+ +m[1]:+m[1])*12+ +m[2]-1:null};
  const a=pm(d.v[bi+'.'+si]),z=pm(d.v[bi+'.'+ei]),w=new Date(),n=w.getFullYear()*12+w.getMonth()+w.getDate()/31;let p=null;if(a!=null&&z!=null&&z>a)p=Math.max(0,Math.min(100,Math.round((n-a)/(z-a)*100)));
  return b.lay==LAY2?hsPg(d):`<div class="pg"><div class="pr"><b>공정 진도율 ${p==null?'-':p+'%'}</b><div class="bar2"><i style="width:${p||0}%"></i></div><button class="an" data-a="an">${STAR}공정 분석</button></div><p>공사 시작·종료를 입력하면 일정 기준으로 계산합니다</p></div>`}
-function rs(file,cb,mx=640){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(file)}
+function rs(file,cb,mx=640,fail){
+ const bad=m=>{if(fail)fail(new Error(m));else toast(m)};
+ if(!file||!/^image\//i.test(file.type||'')){bad('이미지 파일만 첨부할 수 있습니다');return}
+ if(file.size>20971520){bad('사진 원본이 20MB를 초과합니다. 크기를 줄여 다시 선택하세요');return}
+ const r=new FileReader();r.onerror=()=>bad('사진 파일을 읽지 못했습니다');r.onabort=()=>bad('사진 읽기가 취소되었습니다');
+ r.onload=()=>{const im=new Image();im.onerror=()=>bad('사진 형식을 확인할 수 없습니다');im.onload=()=>{
+  try{let scale=Math.min(1,mx/Math.max(im.width,im.height)),data='';
+   for(let n=0;n<5;n++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));const x=c.getContext('2d');if(!x)throw new Error('사진 처리 공간을 만들지 못했습니다');x.drawImage(im,0,0,c.width,c.height);
+    for(const q of [.80,.70,.60]){data=c.toDataURL('image/jpeg',q);if(data.length<=1250000)break}c.width=1;c.height=1;if(data.length<=1250000)break;scale*=.78;
+   }
+   if(!data||data.length>1250000)throw new Error('사진 용량을 줄이지 못했습니다. 더 작은 사진을 선택하세요');cb(data);
+  }catch(e){bad(e.message||'사진을 처리하지 못했습니다')}};im.src=r.result};r.readAsDataURL(file)
+}
 const pmo=s=>{const m=/(\d{2,4})\D+(\d{1,2})/.exec(s||'');return m?{y:+m[1]<100?2000+ +m[1]:+m[1],m:+m[2]}:null};
 function sched(b,d){const g=l=>d.v['0.'+b.f.findIndex(x=>x.l==l)],a=pmo(g('공사시작')),z=pmo(g('공사종료'));if(!a||!z)return null;const ai=a.y*12+a.m-1,zi=z.y*12+z.m-1;if(zi<=ai)return null;const w=new Date(),n=w.getFullYear()*12+w.getMonth()+w.getDate()/31,cl=v=>Math.max(0,Math.min(zi-ai,v));
  return{p:Math.round(cl(n-ai)/(zi-ai)*100),tot:zi-ai,el:Math.round(cl(n-ai)),left:Math.max(0,Math.round(zi-n)),before:n<ai,after:n>zi,a:g('공사시작'),z:g('공사종료')}}
@@ -914,7 +926,7 @@ async function rdBoard(btn){const c=cur(),b=c.f.bl[0],d=dat(c.f);
   sv();render();toast(n?`${n}개 항목을 채웠습니다. 내용을 확인해 주세요`:'사진에서 읽을 수 있는 항목이 없습니다')
  }catch(e){btn.innerHTML=old;busy=0;return obOcr(btn,d,b)}
  busy=0}
-document.addEventListener('change',e=>{const t=e.target,k=t.dataset.k;if(k!='ph'&&k!='ob')return;const f=t.files[0];if(!f)return;const d=dat(cur().f);rs(f,u=>{d[k]=u;sv();render();if(k=='ob')toast('개요판 사진을 불러왔습니다. 읽기를 눌러 주세요')},k=='ob'?1600:640)});
+document.addEventListener('change',e=>{const t=e.target,k=t.dataset.k;if(k!='ph'&&k!='ob')return;const f=t.files[0];if(!f)return;const d=dat(cur().f),old=d[k]||'';rs(f,u=>{d[k]=u;if(!sv()){d[k]=old;return}render();if(k=='ob')toast('개요판 사진을 불러왔습니다. 읽기를 눌러 주세요')},k=='ob'?1600:640,m=>toast(m));t.value=''});
 /* ===== 이벤트 ===== */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,i=+t.dataset.i,c=cur(),d=dat(c.f),ns=c.f.bl.length+3;
  if(a=='pr'){$('#sh').innerHTML=prevM(mdl(c));$('#md').hidden=false;pzInit();return}
@@ -1058,7 +1070,7 @@ async function bkSave(){
  const ok=await saveF(`Activity_backup_${today()}.json`,new Blob([JSON.stringify(o)],{type:'application/json'}));
  if(!ok){toast('백업 파일을 내보내지 못했습니다. 다운로드 권한과 저장공간을 확인하세요');return false}
  try{localStorage.setItem('act-lbk',new Date().toISOString())}catch(e){}
- toast(`백업 내보내기 요청 완료 · 제품 ${PD.length}개 · 보고서 ${Object.keys(D).length}건 · 공사 이력 ${HIST.length}건`);return true
+ toast(`백업 다운로드를 시작했습니다 · 제품 ${PD.length}개 · 보고서 ${Object.keys(D).length}건 · 공사 이력 ${HIST.length}건 · 파일 앱에서 파일 생성 여부를 확인하세요`);return true
 }
 async function bkLoad(f,mode){
  if(!f||f.size>52428800)throw new Error('파일이 없거나 50MB를 초과합니다');
@@ -1702,12 +1714,19 @@ function hsCompact(){let n=0;for(let i=0;i<HIST.length;i++){for(let j=i+1;j<HIST
 /* --- 파일/텍스트 → 텍스트 · 이미지 · AI 보조 --- */
 const hsTO=(p,ms,msg)=>{let t;return Promise.race([p,new Promise((_,no)=>{t=setTimeout(()=>no(new Error(msg||'시간이 초과되었습니다')),ms)})]).finally(()=>clearTimeout(t))};
 const hsLoad=(u,k)=>new Promise((ok,no)=>{if(window[k])return ok();const s=document.createElement('script');const t=setTimeout(()=>no(new Error('읽기 도구를 불러오지 못했습니다(인터넷 연결 확인)')),25000);s.src=u;s.onload=()=>{clearTimeout(t);ok()};s.onerror=()=>{clearTimeout(t);no(new Error('읽기 도구는 온라인에서 처음 한 번 필요합니다'))};document.head.append(s)});
-async function hsPdf(f,wantImg){await hsLoad('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','pdfjsLib');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
- const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,n=Math.min(doc.numPages,12);let t='';const imgs=[];
- for(let p=1;p<=n;p++){const pg=await doc.getPage(p),tc=await pg.getTextContent();let y=null,line='',pageText='';for(const it of tc.items){const yy=Math.round(it.transform[5]);if(y!==null&&Math.abs(yy-y)>3){pageText+=line.trim()+'\n';line=''}y=yy;line+=it.str+' '}pageText+=line.trim()+'\n';t+=pageText;
-  if(wantImg&&imgs.length<6&&pageText.replace(/\s/g,'').length<60){const vp=pg.getViewport({scale:1.5}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;imgs.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',.82)))}}
- return{text:t,imgs}}
-const hsImg=f=>new Promise((ok,no)=>rs(f,u=>{try{const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);ok(new Blob([a],{type:'image/jpeg'}))}catch(e){no(e)}},1800));
+async function hsPdf(f,wantImg){
+ if(!f||f.size>15728640)throw new Error('PDF 파일은 15MB 이하만 처리할 수 있습니다');
+ await hsLoad('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','pdfjsLib');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const task=pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())});let doc;
+ try{doc=await task.promise;const n=Math.min(doc.numPages,12);let t='';const imgs=[];
+  for(let p=1;p<=n;p++){let pg;try{pg=await doc.getPage(p);const tc=await pg.getTextContent();let y=null,line='',pageText='';for(const it of tc.items){const yy=Math.round(it.transform[5]);if(y!==null&&Math.abs(yy-y)>3){pageText+=line.trim()+'\n';line=''}y=yy;line+=it.str+' '}pageText+=line.trim()+'\n';t+=`[${p}쪽]\n`+pageText;
+    if(wantImg&&imgs.length<6&&pageText.replace(/\s/g,'').length<60){let vp=pg.getViewport({scale:1.25});const px=vp.width*vp.height;if(px>2500000)vp=pg.getViewport({scale:1.25*Math.sqrt(2500000/px)});const cv=document.createElement('canvas');cv.width=Math.max(1,Math.floor(vp.width));cv.height=Math.max(1,Math.floor(vp.height));try{await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;const blob=await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('PDF 페이지 이미지 변환 실패')),'image/jpeg',.78));imgs.push(blob)}finally{cv.width=1;cv.height=1}}
+   }finally{if(pg)try{pg.cleanup()}catch(e){}}}
+  if(doc.numPages>12)t+=`\n※ 전체 ${doc.numPages}쪽 중 앞 12쪽만 읽었습니다.`;
+  return{text:t,imgs}
+ }finally{try{if(doc)await doc.destroy();else if(task&&task.destroy)await task.destroy()}catch(e){}}
+}
+const hsImg=f=>new Promise((ok,no)=>rs(f,u=>{try{const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);ok(new Blob([a],{type:'image/jpeg'}))}catch(e){no(e)}},1800,e=>no(e)));
 const hsProg=m=>{if(m&&m.status=='recognizing text'){const p=Math.round(m.progress*100);if(p-(HSR._p||0)>=10||p>=100){HSR._p=p>=100?0:p;HSR.msg='사진 글자 인식 중… '+p+'%';if(DBS.mode=='hs')hsRender(1)}}};
 async function hsOcr(imgs){await hsLoad('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','Tesseract');let w=null;for(const[lp,lang,ms]of[['https://cdn.jsdelivr.net/npm/@tesseract.js-data/kor/4.0.0_best_int','kor',30000],['https://cdn.jsdelivr.net/npm/@tesseract.js-data/kor/4.0.0','kor',45000],['https://cdn.jsdelivr.net/gh/naptha/tessdata@gh-pages/4.0.0_fast','kor+eng',30000]]){try{w=await hsTO(Tesseract.createWorker(lang,1,{logger:hsProg,langPath:lp}),ms,'x');if(w)break}catch(e){w=null}}if(!w)throw new Error('OCR 언어 데이터를 받지 못했습니다. 텍스트로 붙여넣어 주세요');let t='';try{for(const b of imgs.slice(0,6)){const r=await w.recognize(b);t+=r.data.text+'\n'}}finally{try{await w.terminate()}catch(e){}}return t}
 async function hsSample(){try{return window.claude?await claude.use('sample'):null}catch(e){return null}}
