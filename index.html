@@ -687,7 +687,7 @@ html body #ti2 input.i:not([type=checkbox]):not([type=radio]):not([type=file]){f
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-const nn=v=>parseFloat(String(v??'').replace(/,/g,''));
+const nn=v=>{const z=String(v??'').trim().replace(/,/g,'');if(!z||!/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(z))return NaN;return Number(z)};
 const circ='①②③④⑤⑥⑦⑧⑨⑩'.split('');
 /* ===== 양식 정의서 ===== */
 const K=(...p)=>p.flatMap(x=>{const[g,s]=x.split('|');return s.split(',').map(l=>({g,l}))});
@@ -761,7 +761,7 @@ GEN('I','지점장 Activity','지점장 Activity',['지점장 Activity'])];
  m3.xc=[...C7,['공사업체',2]];m3.cat=[[null,[['창호']]]]}
 /* ===== 상태·계산 ===== */
 let D={};try{D=JSON.parse(localStorage.getItem('act-rpt-v2'))||{}}catch(e){}
-const sv=()=>{try{localStorage.setItem('act-rpt-v2',JSON.stringify(D))}catch(e){}};
+const sv=()=>{try{localStorage.setItem('act-rpt-v2',JSON.stringify(D));return true}catch(e){toast('보고서 저장 실패: 기기 저장공간을 확인하고 내용을 복사해 두세요');return false}};
 const S={g:0,s:0,o:0,step:0};
 const cur=()=>{const g=GRP[S.g],st=g.sets[S.s],f=st.forms[S.o];return{g,st,f}};
 const dat=f=>{const k=f.code+'/'+f.o;return D[k]||(D[k]={t:{},v:{},g:{},l:{},p:[''],q:[''],r:''})};
@@ -851,7 +851,8 @@ function anView(c,d){const s=sched(c.f.bl[0],d),r=d.an;
  return h+`<div class="anbtn"><button data-a="ar">다시 분석</button><button class="f" data-a="ap">진행·예정·지원요청에 반영</button></div><p class="nt" style="margin-top:1.6rem">일정과 입력 정보를 바탕으로 한 제안입니다. 현장 확인 후 활용하세요.</p>`}
 function openAn(){const c=cur(),b=c.f.bl[0],d=dat(c.f);if(!b.lay)return;if(!sched(b,d)){toast('공사시작·종료(예: 25.11)를 먼저 입력하세요');return}
  $('#an').hidden=false;$('#anb').innerHTML=anView(c,d);if(!d.an)runAn()}
-async function runAn(){const c=cur(),b=c.f.bl[0],d=dat(c.f),s=sched(b,d);if(!s)return;
+let AN_RUN=0;
+async function runAn(){const runId=++AN_RUN,c=cur(),formCode=c.f.code,formType=c.f.o,b=c.f.bl[0],d=dat(c.f),s=sched(b,d);if(!s)return;
  const sm=window.claude?await claude.use('sample'):null;if(!sm){$('#an').hidden=true;toast('이 화면에서는 분석을 지원하지 않습니다');return}
  d.an=null;$('#anb').innerHTML=anView(c,d);
  const facts=b.f.map((x,i)=>d.v['0.'+i]?x.l+' : '+d.v['0.'+i]:'').filter(Boolean).join('\n'),m=c.f.bl[1],mats=m&&m.k=='list'?el(m,1,d).filter(r=>r.slice(2).some(x=>x&&x.trim())).map(r=>r.filter(Boolean).join(' / ')).join('\n'):'';
@@ -861,8 +862,8 @@ async function runAn(){const c=cur(),b=c.f.bl[0],d=dat(c.f),s=sched(b,d);if(!s)r
  '[회사 취급 품목 분류] 내외장재(G/S, G/T, M/T), 보온재(G/W, M/W), 창호, 공업도료, 유통도료(수성, 에폭시, 내화도료, 플랜트), 상품',
  '규칙:','- 일정 진도율은 날짜 기준이라 실제 공정률과 다를 수 있음. 현공정 입력이 있으면 함께 해석하고, 없으면 일정 기준 추정이라고 밝힐 것.','- 건물 용도·규모(지하/지상/세대수/연면적)와 공정 단계에 따라, 일반적인 건설 공정 순서(토공·골조·외장/창호·단열·내부마감·도장·준공)에 근거해 품목별 자재 투입 시점을 판단할 것.','- ideas는 3~5개, 우선순(상/중/하) 순. item은 위 품목 분류 안에서만 쓸 것. 제품 성능·규격·가격·경쟁사 정보는 지어내지 말고, 확신이 없으면 확인 필요라고 쓸 것.','- 이미 자재 정보에 물량·업체가 있는 품목은 중복 제안 대신 납품 일정·후속 관리로 제안할 것.','- progress는 입력 정보로 확인되는 사실(공정률, 현공정)만, plan은 제안에 근거한 방문·스펙인 계획, support는 제안 실행에 필요한 본사·지점 지원 내용. 문장은 보고서체로 짧게(…함, …예정).',
  '출력 JSON: {"stage":"현재 공정 단계 한 줄","eval":"진척 평가 2~3문장","next":"다음 주요 공정과 예상 시점","ideas":[{"item":"","when":"투입 시점","action":"판촉·제안 내용","who":"접촉 대상(시공사 구매·공무, 설계사, 시행사, 감리 등)","pri":"상|중|하"}],"progress":[""],"plan":[""],"support":""}'].join('\n');
- try{const r=await sm.json(p,{modelTier:'default'});d.an=r;sv();if(!$('#an').hidden)$('#anb').innerHTML=anView(c,d)}
- catch(e){$('#an').hidden=true;toast(e&&e.code=='not_granted'?'분석 사용이 허용되지 않았습니다':'분석하지 못했습니다. 잠시 후 다시 시도해 주세요')}}
+ try{const r=await sm.json(p,{modelTier:'default'});const now=cur();if(runId!==AN_RUN||now.f.code!==formCode||now.f.o!==formType)return;d.an=r;d.anKey=formCode+'/'+formType;sv();if(!$('#an').hidden)$('#anb').innerHTML=anView(now,d)}
+ catch(e){if(runId!==AN_RUN)return;const now=cur();if(now.f.code!==formCode||now.f.o!==formType)return;$('#an').hidden=true;toast(e&&e.code=='not_granted'?'분석 사용이 허용되지 않았습니다':'분석하지 못했습니다. 잠시 후 다시 시도해 주세요')}}
 function applyAn(){const c=cur(),d=dat(c.f),r=d.an;if(!r)return;const add=(a,xs)=>(xs||[]).filter(x=>x&&String(x).trim()).forEach(x=>{const i=a.findIndex(y=>!y.trim());i>=0?a[i]=x:a.push(x)});
  add(d.p,r.progress);add(d.q,r.plan);if(r.support&&r.support.trim())d.r=d.r?d.r+'\n'+r.support:r.support;sv();render();$('#an').hidden=true;toast('진행·예정·지원요청에 반영했습니다')}
 function catUI(b,bi,d){const rs=el(b,bi,d),ct=b.cat[Math.min(S.mc||0,b.cat.length-1)];
@@ -943,14 +944,14 @@ document.addEventListener('input',e=>{const t=e.target,a=t.dataset;if(!a.k)retur
 const PDK='act-pdb',PCH=[['제품명','n'],['제조사','mf'],['일반명','g'],['출규','pk'],['혼규','mk'],['단위','un'],['비중','sg'],['SVR','svr'],['추천도막','dft'],['혼합비기준','mixt'],['희석제명','tn'],['희석제코드','tc'],['희석율(%)','trp'],['희석제규격','ts'],['건조시간','dry'],['가사시간','pot'],['표면처리','sp'],['선행도장','pre'],['후속도장','nxt'],['포장규격','pks'],['TDS출처URL','src'],['TDS개정일','rev'],['자료확인일','chk'],['검증여부','ver'],['메모','memo'],['제품설명','d'],['용도','us']];
 const PM={};PCH.forEach(([t,k])=>PM[t]=k);Object.assign(PM,{'제품유형':'g','TDS링크':'src','규격':'ts','희석율':'tr','사용용도':'us'});
 let PD=[];try{PD=JSON.parse(localStorage.getItem(PDK))||[]}catch(e){}
-const svp=()=>{try{localStorage.setItem(PDK,JSON.stringify(PD))}catch(e){toast('저장 공간이 부족합니다')}pdl()};
+const svp=()=>{try{localStorage.setItem(PDK,JSON.stringify(PD));pdl();return true}catch(e){toast('제품 DB 저장 실패: 기기 저장공간을 확인하세요');return false}};
 const pdl=()=>{let l=document.getElementById('pdl');if(!l){l=document.createElement('datalist');l.id='pdl';document.body.appendChild(l)}l.innerHTML=PD.slice(0,4000).map(p=>`<option value="${esc(p.n)}">${esc(p.mf||'')}</option>`).join('')};
 function csvp(t){t=t.replace(/^﻿/,'');const R=[];let r=[],f='',q=0;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=0}else f+=c}else if(c=='"')q=1;else if(c==','||c=='\t'){r.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);R.push(r);r=[];f=''}else f+=c}if(f!==''||r.length){r.push(f);R.push(r)}return R.filter(x=>x.some(a=>String(a).trim()!==''))}
 const csvq=v=>{v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 const csvs=rows=>'﻿'+rows.map(r=>r.map(csvq).join(',')).join('\r\n');
 const today=()=>new Date().toISOString().slice(0,10);
-async function saveF(name,blob){try{const u=window.claude?await claude.use('downloads'):null;if(u){await u.save({filename:name,data:blob});return}}catch(e){if(e&&e.code=='declined')return}
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+async function saveF(name,blob){try{const u=window.claude?await claude.use('downloads'):null;if(u){await u.save({filename:name,data:blob});return true}}catch(e){if(e&&e.code=='declined')return false}
+ try{const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},1500);return true}catch(e){return false}}
 const pdVal=(p,k)=>k=='trp'?(p.tr!=null&&p.tr!==''?+(p.tr*100).toFixed(2):''):(p[k]??'');
 const NUM=['pk','mk','sg','svr','dft','tr'];
 const PNUM=['pk','mk','sg','svr','dft','ts','th'],pqNum=v=>{const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:NaN};
@@ -994,14 +995,14 @@ function pdJson(a,upd){let nw=0,up=0,sk=0,er=0;a.forEach(o=>{if(!o||typeof o.n!=
 const AP={base:null,area:[],info:[],list:[],ready:0};
 const aIdb=n=>new Promise((ok,no)=>{try{const r=indexedDB.open(n,1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
 const aGet=async(n,k)=>{try{const d=await aIdb(n);return await new Promise((ok,no)=>{const q=d.transaction('k').objectStore('k').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}catch(e){return undefined}};
-const aSet=async(n,k,v)=>{try{const d=await aIdb(n);await new Promise((ok,no)=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)});return 1}catch(e){return 0}};
+const aSet=async(n,k,v)=>{try{const d=await aIdb(n);await new Promise((ok,no)=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)});return 1}catch(e){toast('기기 데이터 저장 실패: 브라우저 저장공간과 권한을 확인하세요');return 0}};
 function apBuild(){const B=AP.base,ua=new Map(AP.area.map(r=>[r.c,r])),ui=new Map(AP.info.map(r=>[r.c,r])),out=[],seen=new Set();
  const mk=(c,n,sd,sg,ad,dn,t,I,fl,ap)=>{const hh=t&&t.length?t.reduce((s,z)=>s+(+z[1]||0),0):(I&&I.hh)||0;return{c,n:(I&&I.n)||n,sd:(I&&I.sd)||sd,sg:(I&&I.sg)||sg,ad:(I&&I.ad)||ad,dn:(I&&I.dn>0)?I.dn:dn,hh,fl:(I&&I.fl)||fl||0,ap:(I&&I.ap)||ap||'',rd:(I&&I.rd)||'',t:t||[]}};
  if(B&&B.d)B.d.forEach(b=>{const c=b[0];seen.add(c);const u=ua.get(c),I=ui.get(c),f=(B.f&&B.f[c])||[],ii=(B.i&&B.i[c])||[],fl=Math.max(+ii[3]||0,f.reduce((m,z)=>Math.max(m,+z[1]||0),0)),ap=String(ii[2]||'').replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3');
   {const x=mk(c,b[1],B.sd[b[2]]||'',B.sg[b[3]]||'',b[4]||'',b[5],u?u.t:b[8],I||(u?{n:u.n,sd:u.sd,sg:u.sg,ad:u.ad,dn:u.dn}:null),fl,ap);x.rd=x.rd||ii[1]||'';out.push(x)}});
  ua.forEach((u,c)=>{if(seen.has(c))return;seen.add(c);out.push(mk(c,u.n,u.sd,u.sg,u.ad,u.dn,u.t,ui.get(c)||null,0,''))});
  ui.forEach((I,c)=>{if(!seen.has(c))out.push(mk(c,I.n,I.sd,I.sg,I.ad,I.dn,[],I,0,''))});
- const BM=new Map(((B&&B.d)||[]).map(b=>[b[0],b]));out.forEach(x=>{const b=BM.get(x.c),u=ua.get(x.c),I=ui.get(x.c),ii=(B&&B.i&&B.i[x.c])||[];x.ba=(u?u.ba:b?b[6]:0)||0;x.ea=(u?u.ea:b?b[7]:0)||0;x.cls=(I&&I.cls)||ii[0]||'';x.cr=ii[5]||'';x.sa=x.t&&x.t.length?1:0;x.si=(B&&B.i&&B.i[x.c])||ui.has(x.c)?1:0;x.h=(x.n+x.sd+x.sg+x.ad+(x.rd||'')).replace(/\s+/g,'').toLowerCase()});AP.list=out}
+ const BM=new Map(((B&&B.d)||[]).map(b=>[b[0],b]));out.forEach(x=>{const b=BM.get(x.c),u=ua.get(x.c),I=ui.get(x.c),ii=(B&&B.i&&B.i[x.c])||[];x.ba=(u?u.ba:b?b[6]:0)||0;x.ea=(u?u.ea:b?b[7]:0)||0;x.cls=(I&&I.cls)||ii[0]||'';x.cr=ii[5]||'';x.sa=x.t&&x.t.length?1:0;x.si=(B&&B.i&&B.i[x.c])||ui.has(x.c)?1:0;x.h=(x.n+x.sd+x.sg+x.ad+(x.rd||'')).replace(/\s+/g,'').toLowerCase()});AP.list=out;AP.rev=(AP.rev||0)+1}
 async function apInit(){if(AP.ready)return;AP.ready=1;AP.base=(await aGet('act-apt','base'))||null;AP.area=(await aGet('aptdb-user','area'))||[];AP.info=(await aGet('aptdb-user','info'))||[];HIST=(await aGet('aptdb-user','hist'))||[];HSCO=(await aGet('aptdb-user','hco'))||{};SAO=(await aGet('aptdb-user','sao'))||{};OFC=(await aGet('aptdb-user','ofc'))||{};HSX=null;
  if(!AP.base){try{const r=await fetch('apt-db.json');if(r.ok){const o=await r.json();if(o&&Array.isArray(o.d)){AP.base=o;aSet('act-apt','base',o)}}}catch(e){}}
  apBuild()}
@@ -1049,20 +1050,85 @@ async function apUp(kind,f){const x=f.name.split('.').pop().toLowerCase();let re
  return KN[kind]+' 등록 완료 · 신규 '+fmt(nw)+'개'+(up?' · 갱신 '+fmt(up)+'개':'')+(res.skip?' · 필수 값 없는 '+fmt(res.skip)+'행 제외':'')}
 const aTplT={area:'단지코드,단지명,시도,시군구,읍면동,동수,관리비부과면적,전용면적합계,전용면적,세대수\nA00000001,예시아파트,서울특별시,강남구,역삼동,5,43000,32000,59.94,90\nA00000001,예시아파트,서울특별시,강남구,역삼동,5,43000,32000,84.52,176\n',info:'단지코드,단지명,단지분류,시도,시군구,읍면,동리,도로명주소,사용승인일,동수,세대수,최고층수\nA00000002,예시아파트,아파트,서울특별시,강남구,,역삼동,서울특별시 강남구 테헤란로 1,20100517,5,266,25\n'};
 /* --- 백업 --- */
-async function bkSave(){const o={app:'Activity',v:1,date:new Date().toISOString(),act:D,pd:PD,syl:SYL,apu:{area:AP.area,info:AP.info},sao:SAO,ofc:OFC,hist:HIST,hcy:HSY,hco:HSCO,hbs:HSBASE};try{localStorage.setItem('act-lbk',new Date().toISOString())}catch(e){}await saveF(`Activity_backup_${today()}.json`,new Blob([JSON.stringify(o)],{type:'application/json'}));toast(`백업 저장 · 제품 ${PD.length}개 · 보고서 ${Object.keys(D).length}건 · 공사 이력 ${HIST.length}건`)}
-async function bkLoad(f,mode){if(f.size>52428800)throw new Error('파일이 너무 큽니다');const o=JSON.parse(await f.text());
- const isCo=o&&o.app=='CoatOn'&&Array.isArray(o.db),isAc=o&&o.app=='Activity';if(!isCo&&!isAc)throw new Error('Activity 또는 코트온 백업 파일이 아닙니다');
+async function bkSave(){
+ await apInit();
+ const o={app:'Activity',v:2,date:new Date().toISOString(),act:D,pd:PD,syl:SYL,
+  apu:{area:AP.area,info:AP.info,base:AP.base},sao:SAO,ofc:OFC,hist:HIST,
+  hcy:HSY,hco:HSCO,hbs:HSBASE,hfo:HSFOV};
+ const ok=await saveF(`Activity_backup_${today()}.json`,new Blob([JSON.stringify(o)],{type:'application/json'}));
+ if(!ok){toast('백업 파일을 내보내지 못했습니다. 다운로드 권한과 저장공간을 확인하세요');return false}
+ try{localStorage.setItem('act-lbk',new Date().toISOString())}catch(e){}
+ toast(`백업 내보내기 요청 완료 · 제품 ${PD.length}개 · 보고서 ${Object.keys(D).length}건 · 공사 이력 ${HIST.length}건`);return true
+}
+async function bkLoad(f,mode){
+ if(!f||f.size>52428800)throw new Error('파일이 없거나 50MB를 초과합니다');
+ const o=JSON.parse(await f.text()),isCo=o&&o.app=='CoatOn'&&Array.isArray(o.db),isAc=o&&o.app=='Activity';
+ if(!isCo&&!isAc)throw new Error('Activity 또는 코트온 백업 파일이 아닙니다');
+ if(isAc&&o.act!=null&&(typeof o.act!='object'||Array.isArray(o.act)))throw new Error('보고서 데이터 형식이 올바르지 않습니다');
+ if(isAc&&o.pd!=null&&!Array.isArray(o.pd))throw new Error('제품 DB 형식이 올바르지 않습니다');
+ if(isAc&&o.syl!=null&&!Array.isArray(o.syl))throw new Error('도장사양 DB 형식이 올바르지 않습니다');
+ if(isAc&&o.apu!=null&&typeof o.apu!='object')throw new Error('단지 DB 형식이 올바르지 않습니다');
+ await apInit();
+ const clone=v=>JSON.parse(JSON.stringify(v===undefined?null:v));
+ const localKeys=['act-rpt-v2','act-pdb','act-syl','act-hcyc','act-hbase','act-hfo'];
+ const localSnap={};localKeys.forEach(k=>{try{localSnap[k]=localStorage.getItem(k)}catch(e){localSnap[k]=null}});
+ const snap={D:clone(D),PD:clone(PD),SYL:clone(SYL),base:clone(AP.base),area:clone(AP.area),info:clone(AP.info),HIST:clone(HIST),HSCO:clone(HSCO),SAO:clone(SAO),OFC:clone(OFC),HSY:clone(HSY),HSBASE,HSFOV:clone(HSFOV),localSnap};
+ try{
  const pd=isCo?o.db:(o.pd||[]),rep=mode=='replace';
- if(rep){PD=[];if(isAc){D=o.act||{}}}else if(isAc&&o.act){Object.keys(o.act).forEach(k=>{if(!D[k])D[k]=o.act[k]})}
- const r=pdJson(pd.filter(p=>p&&typeof p.n=='string'),1);svp();sv();
- if(Array.isArray(o.syl)){if(rep)SYL=[];spMerge(o.syl.filter(z=>z&&z.name&&Array.isArray(z.items)).map(z=>({...z})))}
- const u=isCo?o.apu:o.apu;if(u){for(const k of['area','info']){if(!Array.isArray(u[k]))continue;if(rep)AP[k]=u[k];else{const ix=new Map(AP[k].map(x=>[x.c,x]));u[k].forEach(x=>{if(ix.has(x.c))AP[k][AP[k].indexOf(ix.get(x.c))]=x;else AP[k].push(x)})}await aSet('aptdb-user',k,AP[k])}apBuild()}
- if(Array.isArray(o.hist)){await apInit();if(rep)HIST.length=0;o.hist.forEach(z=>{if(z&&z.c&&HST.includes(z.tp)){const y={...z};if(rep)HIST.push(y);else hsUpsert(y)}});await hsSave();hsDirty()}
- if(['auto','start','award'].includes(o.hbs)){HSBASE=o.hbs;hsSaveBase()} if(o.sao&&typeof o.sao=='object'){if(rep)SAO={};for(const c in o.sao){if(!SAO[c]||(+o.sao[c].ts||0)>(+SAO[c].ts||0))SAO[c]=o.sao[c]}await saSave()}
- if(o.ofc&&typeof o.ofc=='object'){if(rep)OFC={};for(const c in o.ofc){if(!OFC[c]||(+o.ofc[c].ts||0)>(+OFC[c].ts||0))OFC[c]=o.ofc[c]}await saOfSave()}
- if(o.hco&&typeof o.hco=='object'){HSCO=rep?{...o.hco}:{...HSCO,...o.hco};hsSaveCo();hsDirty()}
- if(o.hcy&&typeof o.hcy=='object'){HST.forEach(k=>{if(+o.hcy[k]>0)HSY[k]=+o.hcy[k]});hsSaveCy();hsDirty()}
- render();return r}
+ const cleanPd=pd.filter(p=>p&&typeof p.n=='string');
+ if(rep){PD=[];if(isAc)D=o.act||{}}
+ else if(isAc&&o.act)Object.keys(o.act).forEach(k=>{if(!D[k])D[k]=o.act[k]});
+ const r=pdJson(cleanPd,1);
+ if(!svp()||!sv())throw new Error('제품 또는 보고서 저장에 실패했습니다. 기기 저장공간을 확인하세요');
+ if(Array.isArray(o.syl)){
+  if(rep)SYL=[];
+  spMerge(o.syl.filter(z=>z&&z.name&&Array.isArray(z.items)).map(z=>({...z})));
+  if(!svs())throw new Error('도장사양 DB 저장에 실패했습니다');
+ }
+ const u=o.apu;
+ if(u){
+  for(const k of ['area','info'])if(Array.isArray(u[k])){
+   if(rep)AP[k]=u[k];else{const ix=new Map(AP[k].map(x=>[x.c,x]));u[k].forEach(x=>{if(ix.has(x.c))AP[k][AP[k].indexOf(ix.get(x.c))]=x;else AP[k].push(x)})}
+   if(!await aSet('aptdb-user',k,AP[k]))throw new Error('단지 사용자 DB 저장 실패: '+k);
+  }
+  if(u.base&&Array.isArray(u.base.d)&&Array.isArray(u.base.sd)&&(rep||!AP.base)){
+   AP.base=u.base;if(!await aSet('act-apt','base',AP.base))throw new Error('공동주택 원본 DB 저장 실패');
+  }
+  apBuild();
+ }
+ if(Array.isArray(o.hist)){
+  if(rep)HIST=[];
+  o.hist.forEach(z=>{if(z&&z.c&&HST.includes(z.tp)){const y={...z};if(rep)HIST.push(y);else hsUpsert(y)}});
+  if(!await hsSave())throw new Error('공사 이력 저장 실패');hsDirty();
+ }
+ if(['auto','start','award'].includes(o.hbs)){HSBASE=o.hbs;if(!hsSaveBase())throw new Error('보수주기 기준 저장 실패')}
+ if(o.sao&&typeof o.sao=='object'){
+  if(rep)SAO={};for(const c in o.sao)if(!SAO[c]||(+o.sao[c].ts||0)>(+SAO[c].ts||0))SAO[c]=o.sao[c];
+  if(!await saSave())throw new Error('영업기회 저장 실패');
+ }
+ if(o.ofc&&typeof o.ofc=='object'){
+  if(rep)OFC={};for(const c in o.ofc)if(!OFC[c]||(+o.ofc[c].ts||0)>(+OFC[c].ts||0))OFC[c]=o.ofc[c];
+  if(!await saOfSave())throw new Error('관리사무소 정보 저장 실패');
+ }
+ if(o.hco&&typeof o.hco=='object'){
+  HSCO=rep?{...o.hco}:{...HSCO,...o.hco};if(!await hsSaveCo())throw new Error('단지별 보수주기 저장 실패');hsDirty();
+ }
+ if(o.hcy&&typeof o.hcy=='object'){
+  if(rep)HSY={...HSD};HST.forEach(k=>{if(+o.hcy[k]>0)HSY[k]=+o.hcy[k]});if(!hsSaveCy())throw new Error('법정 보수주기 저장 실패');hsDirty();
+ }
+ if(o.hbs&&['auto','start','award'].includes(o.hbs))hsSaveBase();
+ if(o.hfo&&typeof o.hfo=='object'){
+  HSFOV={...HSFOV,...o.hfo};if(!hsFoSave())throw new Error('현장 개요 연동 설정 저장 실패');
+ }
+ render();return r
+ }catch(err){
+  D=snap.D||{};PD=snap.PD||[];SYL=snap.SYL||[];AP.base=snap.base;AP.area=snap.area||[];AP.info=snap.info||[];HIST=snap.HIST||[];HSCO=snap.HSCO||{};SAO=snap.SAO||{};OFC=snap.OFC||{};HSY=snap.HSY||{...HSD};HSBASE=snap.HSBASE||'auto';HSFOV=snap.HSFOV||{ov:1,pg:1,pl:1};
+  let localRollbackOk=true;for(const k of localKeys){try{if(snap.localSnap[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,snap.localSnap[k])}catch(e){localRollbackOk=false}}
+  const rb=await Promise.all([aSet('act-apt','base',AP.base),aSet('aptdb-user','area',AP.area),aSet('aptdb-user','info',AP.info),aSet('aptdb-user','hist',HIST),aSet('aptdb-user','hco',HSCO),aSet('aptdb-user','sao',SAO),aSet('aptdb-user','ofc',OFC)]);
+  apBuild();try{render()}catch(e){}
+  const rollbackOk=rb.every(Boolean)&&localRollbackOk;throw new Error((err&&err.message?err.message:'복원 중 오류')+(rollbackOk?' · 기존 데이터 복구 완료':' · 기존 데이터 복구도 확인이 필요합니다'))
+ }
+}
 /* --- 화면 --- */
 const DBS={tab:'pd',q:'',sel:-1,mode:'db',msg:''};
 const dbE=()=>document.getElementById('db');
@@ -1093,7 +1159,7 @@ function apView(){const B=AP.base,both=AP.list.filter(x=>x.sa&&x.si).length,ao=A
  +card('info','기본정보 DB','K-apt ‘단지 기본정보’ — 주소 · 동수 · 세대수 · 최고층수 · 사용승인일을 가져옵니다.',`등록 ${fmt(AP.info.length)}`,'K-apt에서 받은 <b>단지 기본정보 엑셀을 그대로</b> 올리세요(필요한 열만 읽습니다). 면적 정보에 없는 단지도 검색되며 단지코드로 면적 정보와 자동 연결됩니다. ‘전용면적’ 열이 있는 파일은 받지 않습니다.')
  +`<div class="dbc"><h5>재도장 영업기회</h5><p class="dbm">재도장 시기가 도래한 단지를 찾고 영업 상태 · 방문 기록 · 다음 활동을 관리합니다. 단지 DB 검색도 그대로 쓸 수 있습니다.</p><div class="dba"><button class="pri" data-db="rv">영업기회 열기</button></div></div><p class="dbm" style="text-align:center">등록한 DB는 이 기기에만 저장됩니다.</p>`}
 function bkView(){const l=(()=>{try{return localStorage.getItem('act-lbk')}catch(e){return null}})();
- return `<p class="dbm">${DBS.msg||''}</p><div class="dbc"><h5>데이터 백업 · 복원</h5><p class="dbm">JSON은 보고서 작성 내용 · 제품 DB · 내가 등록한 단지 DB(면적·기본정보) · 공사 이력(입찰·낙찰) · 법정 보수주기 설정을 모두 포함합니다. 코트온 백업 파일(.json)도 복원할 수 있습니다.</p><p class="dbm">마지막 백업: <b>${l?esc(l.slice(0,10)):'없음'}</b></p><div class="dba"><button class="pri" data-db="bs">JSON 백업 저장</button></div><label>백업 파일 복원 방식<select class="i" id="bkm"><option value="merge">병합 (기존 유지, 같은 제품은 갱신)</option><option value="replace">전체 대체 (현재 데이터 삭제)</option></select></label><div class="dba" style="margin-top:8px"><button data-db="br">백업 파일 복원</button></div><p class="dbm">내장 단지 DB(apt-db.json)와 TDS 원본 파일은 백업에 포함되지 않습니다. 데이터는 이 기기의 브라우저 저장소에만 저장되니 정기적으로 백업하세요.</p></div>`}
+ return `<p class="dbm">${DBS.msg||''}</p><div class="dbc"><h5>데이터 백업 · 복원</h5><p class="dbm">JSON은 보고서 작성 내용 · 제품 DB · 도장사양 DB · 공동주택 원본 DB와 등록 정보 · 공사 이력(입찰·낙찰) · 영업기회 · 법정 보수주기 및 현장 개요 연동 설정을 포함합니다. 코트온 백업 파일(.json)도 복원할 수 있습니다.</p><p class="dbm">마지막 백업: <b>${l?esc(l.slice(0,10)):'없음'}</b></p><div class="dba"><button class="pri" data-db="bs">JSON 백업 저장</button></div><label>백업 파일 복원 방식<select class="i" id="bkm"><option value="merge">병합 (기존 유지, 같은 제품은 갱신)</option><option value="replace">전체 대체 (현재 데이터 삭제)</option></select></label><div class="dba" style="margin-top:8px"><button data-db="br">백업 파일 복원</button></div><p class="dbm">TDS 원본 파일 자체는 백업에 포함되지 않습니다. 데이터는 이 기기의 브라우저 저장소에만 저장되니 정기적으로 백업하세요.</p></div>`}
 function apRes(pick){const q=DBS.q.replace(/\s+/g,'').toLowerCase();if(!AP.ready)return '<p class="dbm">불러오는 중…</p>';if(!AP.list.length)return '<p class="dbm">단지 DB가 비어 있습니다. DB 관리 → 재도장 단지 DB에서 기본 DB를 불러오거나 일괄등록하세요.</p>';
  if(!q)return '<p class="dbm">단지명이나 지역을 입력하세요</p>';const ks=DBS.q.trim().split(/\s+/).map(s=>s.toLowerCase());
  const L=AP.list.filter(x=>ks.every(k=>x.h.includes(k))).slice(0,50);
@@ -1130,7 +1196,7 @@ function pickFile(acc,cb){const f=document.getElementById('dbf');f.accept=acc;f.
 const fText=async f=>{const b=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(b);if(t.includes('\uFFFD')){try{t=new TextDecoder('euc-kr').decode(b)}catch(e){}}return t};
 /* ===== 사양 DB (도장 시스템 라이브러리) ===== */
 const SYK='act-syl',SPENV=['C2','C3','C4','C5','CX'],SPSUB=['철재','콘크리트','옥상'];let SYL=[];try{SYL=JSON.parse(localStorage.getItem(SYK)||'[]');if(!Array.isArray(SYL))SYL=[]}catch(e){SYL=[]}
-const svs=()=>{try{localStorage.setItem(SYK,JSON.stringify(SYL))}catch(e){toast('저장 공간이 부족합니다')}};
+const svs=()=>{try{localStorage.setItem(SYK,JSON.stringify(SYL));return true}catch(e){toast('도장사양 DB 저장 실패: 기기 저장공간을 확인하세요');return false}};
 const SPF={q:'',k:'all',mn:-1,ed:null,i:-1,res:[],sel:-1,from:'',bi:0};
 const spRows=x=>(x.items||[]).map(i=>{const p=PD.find(q=>q.n==i.n),d=(i.dft!==undefined&&i.dft!==''?+i.dft:(p?+p.dft:0))||0,c=+i.cnt>1?+i.cnt:1;return{lb:i.lb||'',n:i.n,d:d*c,c}});
 const spD=v=>v?(Math.round(v*10)/10)+'㎛':'-';
@@ -1447,11 +1513,11 @@ const _rn=render;render=function(){_rn();pdl();try{const c=cur();document.queryS
 /* ===== 공종별 공사 이력(hist) · 법정 보수주기 · 입찰/낙찰 등록·키워드 추출 ===== */
 const HST=['외벽','방수','주차장','내부'],HSD={외벽:8,방수:15,주차장:5,내부:5},HSOLD={외벽:8,방수:15,주차장:10,내부:8},HSC='act-hcyc',HSFO='act-hfo',HSIMP=1.5;
 let HIST=[],HSY={...HSD};try{const o=JSON.parse(localStorage.getItem(HSC)||'null');if(o){const same=Object.keys(HSOLD).every(k=>+o[k]==HSOLD[k]);HSY={...HSD,...(same?{}:o)}}}catch(e){}
-let HSCO={};const hsSaveCo=()=>aSet('aptdb-user','hco',HSCO);
+let HSCO={};const hsSaveCo=()=>aSet('aptdb-user','hco',HSCO).then(ok=>{if(!ok)toast('단지별 보수주기 저장 실패');return ok});
 const HSF={st:'all',tp:'all',so:'name'},HSR={view:'',x:'',ret:'db',tx:'',src:'',items:null,f:{},q:'',msg:'',ai:1,busy:0,hq:'',hf:'all'};
 let HSX=null;
-const hsSave=()=>{HSX=null;return aSet('aptdb-user','hist',HIST)};
-const hsSaveCy=()=>{try{localStorage.setItem(HSC,JSON.stringify(HSY))}catch(e){}};
+const hsSave=()=>{HSX=null;return aSet('aptdb-user','hist',HIST).then(ok=>{if(!ok)toast('공사 이력 저장 실패: 저장공간을 확인하세요');return ok})};
+const hsSaveCy=()=>{try{localStorage.setItem(HSC,JSON.stringify(HSY));return true}catch(e){toast('보수주기 저장 실패: 기기 저장공간을 확인하세요');return false}};
 const hsIx=()=>{if(!HSX){HSX=new Map();HIST.forEach(r=>(HSX.get(r.c)||HSX.set(r.c,[]).get(r.c)).push(r))}return HSX};
 const hsOf=c=>hsIx().get(c)||[];
 /* --- 날짜 · 금액 --- */
@@ -1471,7 +1537,7 @@ function hsDates(t){const h=[];for(const re of [/(?:^|[^\d])((?:19|20)\d{2})\s*[
  h.sort((a,b)=>a[0]-b[0]);return h.map(x=>x[1])}
 /* --- 보수주기 계산: 공종별 기점(최근 이력일 → 없으면 사용승인일) --- */
 let HSBASE='auto';try{const v=localStorage.getItem('act-hbase');if(['auto','start','award'].includes(v))HSBASE=v}catch(e){}
-const hsSaveBase=()=>{try{localStorage.setItem('act-hbase',HSBASE)}catch(e){}};
+const hsSaveBase=()=>{try{localStorage.setItem('act-hbase',HSBASE);return true}catch(e){toast('보수주기 기준 저장 실패');return false}};
 const HSBN={auto:'계약종료일(준공일) 우선',start:'계약시작일(착공일) 우선',award:'낙찰일 우선'};
 function hsBaseDt(r){const o=HSBASE=='start'?[['dst','착공일'],['daw','낙찰일'],['den','준공일']]:HSBASE=='award'?[['daw','낙찰일'],['dst','착공일'],['den','준공일']]:[['den','준공일'],['dst','착공일'],['daw','낙찰일']];for(const [k,l] of o){if(r[k])return[r[k],l]}return r.dt?[r.dt,'이력']:['','']}
 function hsCalc(x,td){td=td||hsTd();const o={},H=hsOf(x.c);
@@ -1638,8 +1704,8 @@ const hsTO=(p,ms,msg)=>{let t;return Promise.race([p,new Promise((_,no)=>{t=setT
 const hsLoad=(u,k)=>new Promise((ok,no)=>{if(window[k])return ok();const s=document.createElement('script');const t=setTimeout(()=>no(new Error('읽기 도구를 불러오지 못했습니다(인터넷 연결 확인)')),25000);s.src=u;s.onload=()=>{clearTimeout(t);ok()};s.onerror=()=>{clearTimeout(t);no(new Error('읽기 도구는 온라인에서 처음 한 번 필요합니다'))};document.head.append(s)});
 async function hsPdf(f,wantImg){await hsLoad('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','pdfjsLib');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,n=Math.min(doc.numPages,12);let t='';const imgs=[];
- for(let p=1;p<=n;p++){const pg=await doc.getPage(p),tc=await pg.getTextContent();let y=null,line='';for(const it of tc.items){const yy=Math.round(it.transform[5]);if(y!==null&&Math.abs(yy-y)>3){t+=line.trim()+'\n';line=''}y=yy;line+=it.str+' '}t+=line.trim()+'\n';
-  if(wantImg&&p<=3&&t.replace(/\s/g,'').length<60){const vp=pg.getViewport({scale:1.5}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;imgs.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',.82)))}}
+ for(let p=1;p<=n;p++){const pg=await doc.getPage(p),tc=await pg.getTextContent();let y=null,line='',pageText='';for(const it of tc.items){const yy=Math.round(it.transform[5]);if(y!==null&&Math.abs(yy-y)>3){pageText+=line.trim()+'\n';line=''}y=yy;line+=it.str+' '}pageText+=line.trim()+'\n';t+=pageText;
+  if(wantImg&&imgs.length<6&&pageText.replace(/\s/g,'').length<60){const vp=pg.getViewport({scale:1.5}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;imgs.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',.82)))}}
  return{text:t,imgs}}
 const hsImg=f=>new Promise((ok,no)=>rs(f,u=>{try{const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);ok(new Blob([a],{type:'image/jpeg'}))}catch(e){no(e)}},1800));
 const hsProg=m=>{if(m&&m.status=='recognizing text'){const p=Math.round(m.progress*100);if(p-(HSR._p||0)>=10||p>=100){HSR._p=p>=100?0:p;HSR.msg='사진 글자 인식 중… '+p+'%';if(DBS.mode=='hs')hsRender(1)}}};
@@ -1709,7 +1775,7 @@ async function hsHwp(f,ext){let t='';try{t=ext=='hwpx'?await hsHwpx(f):await hsH
 
 /* --- 등록 화면 · 직접 입력 · 이력 탭 · 단지 상세 카드 · A2 연동 --- */
 let HSFOV={ov:1,pg:1,pl:1};try{const o=JSON.parse(localStorage.getItem(HSFO)||'null');if(o)HSFOV={...HSFOV,...o}}catch(e){}
-const hsFoSave=()=>{try{localStorage.setItem(HSFO,JSON.stringify(HSFOV))}catch(e){}};
+const hsFoSave=()=>{try{localStorage.setItem(HSFO,JSON.stringify(HSFOV));return true}catch(e){toast('현장 개요 설정 저장 실패');return false}};
 const hsDirty=()=>{HSX=null;if(AP.list)AP.list.forEach(x=>{if(x._hs)x._hs=null})};
 const hsAmT=v=>v?hsWon(v):'';
 const hsRecDt=r=>r.dt||r.daw||r.dop||r.dn||'';
@@ -1934,8 +2000,8 @@ SAPR=[['all','전체'],['over','도래 초과'],['y1','1년 이내'],['y3','1~3�
 SANX=[['all','전체'],['today','오늘 활동'],['sched','예정'],['late','지연']],
 SASO=[['pri','영업 우선순위'],['over','도래 초과 기간'],['due','재도장 도래 시기'],['hh','세대수'],['last','최근 접촉일'],['next','다음 활동 예정일']];
 let SAO={},OFC={},SAV=0,SAF={pr:'all',st:'all',nx:'all',tl:'all',so:'pri',n:40},SAS={k:'',L:null,ret:'list',cur:null,fo:0};
-const saOfSave=()=>{SAV++;return aSet('aptdb-user','ofc',OFC)},saTel=c=>((OFC[c]||{}).t||'').trim(),saTelD=t=>String(t).replace(/[^\d+]/g,'');
-const saSave=()=>{SAV++;return aSet('aptdb-user','sao',SAO)},saTd=()=>hsTd().toISOString().slice(0,10);
+const saOfSave=()=>{SAV++;return aSet('aptdb-user','ofc',OFC).then(ok=>{if(!ok)toast('관리사무소 정보 저장 실패: 저장공간을 확인하세요');return ok})},saTel=c=>((OFC[c]||{}).t||'').trim(),saTelD=t=>String(t).replace(/[^\d+]/g,'');
+const saSave=()=>{SAV++;return aSet('aptdb-user','sao',SAO).then(ok=>{if(!ok)toast('영업기회 저장 실패: 저장공간을 확인하세요');return ok})},saTd=()=>hsTd().toISOString().slice(0,10);
 const saDays=(a,b)=>Math.round((new Date(a)-new Date(b))/864e5);
 function saNx(o){if(!o)return'';if(SACL.includes(o.st))return'완료';if(!o.nx)return'미정';const t=saTd();return o.nx<t?'지연':o.nx==t?'오늘':'예정'}
 const saNxL={지연:'지연',오늘:'오늘 활동',예정:'예정',완료:'완료',미정:'다음 활동 미정'};
@@ -1947,7 +2013,7 @@ function saPr(x,cs,o,bid){const sel=HSF.tp=='all'?HST:[HSF.tp];let u=null,ut='';
  if(g=='A'||g=='B'){why.push(!o||st=='미접촉'?'미접촉':'현재 '+st);if(o&&o.last){const d=saDays(saTd(),o.last);if(d>90)why.push('마지막 접촉 '+d+'일 경과')}}
  if(g=='D'&&o&&saNx(o)=='지연')why.push('다음 활동 지연');if(bid)why.push('입찰 공고 진행 중(이력 DB)');
  return{g,u,ut,why,bid,nx:saNx(o)}}
-function saData(){const td=saTd(),k=[HIST.length,HIST.reduce((m,r)=>Math.max(m,+r.ts||0),0),JSON.stringify(HSY),JSON.stringify(HSCO),HSBASE,HSF.tp,SAV,td,AP.list.length].join('|');
+function saData(){const td=saTd(),k=[HIST.length,HIST.reduce((m,r)=>Math.max(m,+r.ts||0),0),JSON.stringify(HSY),JSON.stringify(HSCO),HSBASE,HSF.tp,SAV,td,AP.list.length,AP.rev||0].join('|');
  if(SAS.k==k&&SAS.L)return SAS.L;const bc=new Set(HIST.filter(r=>r.pend).map(r=>r.c)),tdd=hsTd(),L=[];
  for(const x of AP.list){const cs=hsCalc(x,tdd),o=SAO[x.c]||null;L.push({x,cs,o,pr:saPr(x,cs,o,bc.has(x.c))})}
  SAS.k=k;SAS.L=L;return L}
@@ -1976,7 +2042,7 @@ function saCard(e){const{x,cs,o,pr}=e,g=pr.g,n=pr.nx,st=o?o.st:'미접촉';
  const tps=HST.map(t=>{const z=saTp(cs[t]);return `<span class="sat ${z.l}${HSF.tp==t?' on':''}"><em>${t}</em>${z.t}</span>`}).join('');
  return `<div class="sac g${g}"><div class="sah"><b>${esc(x.n)}</b><span class="sapr p${g}">${SAPL[g]}</span></div><div class="saa">${esc(rjAddr(x))}</div>
  <div class="sam"><span>세대 <b>${fmt(x.hh)}</b></span><span>동수 <b>${x.dn}</b></span>${x.ba>0?`<span>관리비부과 <b>${fmt(x.ba)}㎡</b></span>`:''}</div>${saPh(x.c)}<div class="sag">${tps}</div>
- <div class="sas"><span class="sast s${SAPG.includes(st)?'p':SACL.includes(st)?'c':'n'}">${st}</span><span>${o&&o.last?'마지막 접촉 '+o.last:'접촉 기록 없음'}</span>${o&&n&&n!='완료'?`<span class="sanx n${n}">다음 ${o.nx?o.nx+' · ':''}${saNxL[n]}</span>`:''}${o&&o.who?`<span>담당 ${esc(o.who)}</span>`:''}</div>
+ <div class="sas"><span class="sast s${SAPG.includes(st)?'p':SACL.includes(st)?'c':'n'}">${esc(st)}</span><span>${o&&o.last?'마지막 접촉 '+o.last:'접촉 기록 없음'}</span>${o&&n&&n!='완료'?`<span class="sanx n${n}">다음 ${o.nx?o.nx+' · ':''}${saNxL[n]}</span>`:''}${o&&o.who?`<span>담당 ${esc(o.who)}</span>`:''}</div>
  <div class="saw">${pr.why.slice(0,3).map(esc).join(' · ')}</div>
  <div class="saact"><button type="button" class="pri" data-db="saop" data-c="${esc(x.c)}">${o?'영업기회 수정':'영업기회 등록'}</button><button type="button" data-db="savi" data-c="${esc(x.c)}">방문 기록</button><button type="button" data-db="sadt" data-c="${esc(x.c)}">상세 정보</button></div>
  <details class="sadet" data-c="${esc(x.c)}"><summary>상세정보 펼치기</summary><div class="sadb"></div></details></div>`}
@@ -2029,7 +2095,7 @@ function saFormV(x){const o=SAO[x.c]||{},t=saTd();return `<div class="rjk sak"><
  ${saIn('sv-d','활동일',t,'date')}<label>활동 유형<select class="i" id="sv-ty">${SAAT.map(s=>`<option>${s}</option>`).join('')}</select></label>${saIn('sv-who','방문자 · 담당자',o.who)}${saIn('sv-wt','접촉 대상',o.mgr)}${saTa('sv-tx','활동 내용','',3)}${saIn('sv-pl','확인된 재도장 계획','')}${saIn('sv-cp','경쟁사 정보','')}${saIn('sv-nt','다음 활동','')}${saIn('sv-nd','다음 활동 예정일','','date')}
  <label>영업 상태 변경<select class="i" id="sv-st"><option value="">변경 없음 (${esc(o.st||'미접촉')})</option>${SAST.map(s=>`<option>${s}</option>`).join('')}</select></label>
  <div class="saact"><button type="button" class="pri" data-db="savsave" data-c="${esc(x.c)}">기록 저장</button><button type="button" data-db="saback">취소</button></div></div>`}
-function saOfPut(c){const f={o:saV('so-oo'),t:saV('so-ot'),f:saV('so-of')};if(f.o||f.t||f.f)OFC[c]={...(OFC[c]||{}),...f,ts:Date.now()};else delete OFC[c];saOfSave()}
+async function saOfPut(c){const f={o:saV('so-oo'),t:saV('so-ot'),f:saV('so-of')};if(f.o||f.t||f.f)OFC[c]={...(OFC[c]||{}),...f,ts:Date.now()};else delete OFC[c];return await saOfSave()}
 const saV=id=>{const e=document.getElementById(id);return e?(e.type=='checkbox'?e.checked:e.value.trim()):''};
 function saGet(c,tp){let o=SAO[c];if(!o){o=SAO[c]={c,st:'미접촉',tps:tp||[],nx:'',first:'',last:'',ac:[],sh:[{d:saTd(),s:'미접촉',f:''}],ts:Date.now()}}return o}
 function saSetSt(o,s){if(s&&s!=o.st){(o.sh=o.sh||[]).push({d:saTd(),s,f:o.st});o.st=s}}
@@ -2045,13 +2111,13 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-db]'
  if(a=='saft'){SAS.fo=!SAS.fo;saRef();return}
  if(a=='sarl'){SAS.rl=!SAS.rl;saRef();return}
  if(a=='sact'){saGo('sc',c);return}
- if(a=='sacsave'){const f={o:saV('so-oo'),t:saV('so-ot'),f:saV('so-of')};if(f.o||f.t||f.f)OFC[c]={...(OFC[c]||{}),...f,ts:Date.now()};else delete OFC[c];await saOfSave();toast('관리사무소 연락처를 저장했습니다');saBack();return}
+ if(a=='sacsave'){const f={o:saV('so-oo'),t:saV('so-ot'),f:saV('so-of')};if(f.o||f.t||f.f)OFC[c]={...(OFC[c]||{}),...f,ts:Date.now()};else delete OFC[c];if(!await saOfSave()){toast('관리사무소 연락처를 저장하지 못했습니다');return}toast('관리사무소 연락처를 저장했습니다');saBack();return}
  if(a=='saimp'){saImport();return}
  if(a=='sadt'){try{document.activeElement&&document.activeElement.blur()}catch(e){}const x=saCxOf(c);if(x){DBS.cur=x;DBS.view='detail';rjRender()}return}
  if(a=='saop'||a=='savi'){saGo(a=='saop'?'so':'sv',c);return}
  if(a=='saback'){saBack();return}
  if(a=='saosave'){const x=saCxOf(c),tps=[...document.querySelectorAll('.so-tp:checked')].map(z=>z.value);if(!tps.length){toast('공종을 하나 이상 선택해 주세요');return}
-  const o=saGet(c,tps);o.tps=tps;saSetSt(o,saV('so-st'));for(const k of ['nx','memo','who','first','last','mgr','ct','plan','est','size','rev','comp','prod','spec'])o[k]=saV('so-'+k);saOfPut(c);o.qt=saV('so-qt')?1:0;o.bd=saV('so-bd')?1:0;if(!o.first&&o.last)o.first=o.last;o.ts=Date.now();await saSave();toast('영업기회를 저장했습니다');saBack();return}
+  const o=saGet(c,tps);o.tps=tps;saSetSt(o,saV('so-st'));for(const k of ['nx','memo','who','first','last','mgr','ct','plan','est','size','rev','comp','prod','spec'])o[k]=saV('so-'+k);if(!await saOfPut(c)){toast('관리사무소 정보 저장에 실패했습니다. 다시 시도하세요');return}o.qt=saV('so-qt')?1:0;o.bd=saV('so-bd')?1:0;if(!o.first&&o.last)o.first=o.last;o.ts=Date.now();if(!await saSave()){toast('영업기회 저장에 실패했습니다. 다시 시도하세요');return}toast('영업기회를 저장했습니다');saBack();return}
  if(a=='saodel'){if(SAS.del!=c){SAS.del=c;saRef();return}delete SAO[c];SAS.del=null;await saSave();toast('영업기회를 삭제했습니다');DBS.view=SAS.ret=='detail'?'detail':'list';saRef();return}
  if(a=='savsave'){const d=saV('sv-d')||saTd(),o=saGet(c,HSF.tp!='all'?[HSF.tp]:[]);const ac={id:String(Date.now()),d,ty:saV('sv-ty'),who:saV('sv-who'),wt:saV('sv-wt'),tx:saV('sv-tx'),pl:saV('sv-pl'),cp:saV('sv-cp'),nt:saV('sv-nt'),nd:saV('sv-nd')};
   if(!ac.tx&&!ac.pl&&!ac.cp&&!ac.nt){toast('활동 내용을 입력해 주세요');return}
