@@ -625,6 +625,14 @@ html body #ti2 input.i:not([type=checkbox]):not([type=radio]):not([type=file]){f
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Activity">
 
+
+<style id="activity-note-controls">
+.note-row{display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:8px;align-items:start;margin:8px 0}
+.note-row .i{width:100%;min-width:0}
+.note-del{height:42px;min-width:42px;border:1px solid #e7c5c8;border-radius:10px;background:#fff5f5;color:#bd4650;font-size:20px;font-weight:800;line-height:1}
+.note-add{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:42px;margin:8px 0 2px;padding:9px 12px;border:1px dashed var(--ac,#3f8f6f);border-radius:10px;background:var(--in,#f5f7fb);color:var(--ac,#3f8f6f);font-weight:750}
+.note-help{font-size:11px;color:var(--mu,#7c879b);margin:4px 0 8px}
+</style>
 <style id="activity-ai-style">
 #act-ai-open{position:fixed;right:max(16px,calc((100vw - 560px)/2 + 16px));bottom:calc(82px + env(safe-area-inset-bottom));z-index:50;background:#263b32;color:#fff;border:0;border-radius:999px;padding:12px 17px;font-weight:750;box-shadow:0 5px 18px rgba(20,40,30,.22);display:flex;align-items:center;gap:7px}
 #act-ai-panel{position:fixed;inset:0;z-index:100;background:rgba(10,18,24,.48);display:none;align-items:flex-end;justify-content:center}
@@ -686,10 +694,10 @@ html body #ti2 input.i:not([type=checkbox]):not([type=radio]):not([type=file]){f
   <div class="act-ai-head"><strong>AI 영업정보 → Activity 보고서</strong><button class="act-ai-close" id="act-ai-close" type="button" aria-label="닫기">×</button></div>
   <p class="act-ai-note">영업정보를 짧게 요약하고, 선택한 기존 Activity 양식에 필요한 내용만 채웁니다. 기존 양식은 변경하지 않습니다.</p>
   <div class="act-ai-step">
-   <h4>① 조사 주제 입력</h4>
-   <p>핵심 기회와 실행할 일 중심으로 간결하게 조사합니다. 상무님 보고는 테마 전략형으로 작성합니다.</p>
-   <label class="act-ai-label" for="act-ai-topic">조사 주제 / 영업 테마</label>
-   <textarea class="act-ai-area" id="act-ai-topic" placeholder="예: 울산 석유화학 플랜트 보수시장과 중방식·내화도료 신규 진입 기회"></textarea>
+   <h4>① 영업목표와 시장 과제 입력</h4>
+   <p>무엇을 확보·확대하려는지 입력하면 AI가 관련 시장과 조사 방법부터 스스로 찾아냅니다. 특정 시장이나 제품을 미리 정할 필요는 없습니다.</p>
+   <label class="act-ai-label" for="act-ai-topic">달성하려는 영업목표 / 현재 파악한 단서</label>
+   <textarea class="act-ai-area" id="act-ai-topic" placeholder="예: 특정 제조사에 납품 중인 경쟁사 물량을 KCC로 전환하고 신규 거래선을 확보하고 싶다. 해당 시장의 규모와 공급구조부터 조사해줘."></textarea>
    <label class="act-ai-label" for="act-ai-style">조사·분석 보고 스타일</label>
    <select class="act-ai-select" id="act-ai-style"><option value="field">실전 영업기회 보고서</option><option value="theme">상무님 보고용 테마 전략보고서</option></select>
    <div class="act-ai-actions"><button type="button" id="act-ai-research-build" class="primary">조사 요청문 생성</button><button type="button" id="act-ai-research-copy">요청문 복사</button></div>
@@ -848,6 +856,9 @@ window.addEventListener('pagehide',()=>{if(REPORT_SAVE_WAIT.length)flushReportSa
 const S={g:0,s:0,o:0,step:0};
 const cur=()=>{const g=GRP[S.g],st=g.sets[S.s],f=st.forms[S.o];return{g,st,f}};
 const dat=f=>{const k=f.code+'/'+f.o;return D[k]||(D[k]={t:{},v:{},g:{},l:{},p:[''],q:[''],r:''})};
+const supportItems=d=>{if(Array.isArray(d.s))return d.s;const old=String(d.r||'').split(/\\n+/).map(x=>x.trim()).filter(Boolean);return old.length?old:['']};
+const syncSupport=d=>{d.s=supportItems(d);d.r=d.s.map(x=>String(x||'').trim()).filter(Boolean).join('\\n')};
+
 const ttl=c=>{const{st,f}=c,d=dat(f),t=d.t,ly=f.bl[0].lay,nm=ly?d.v['0.1']:t.nm,ac=ly?d.v['0.4']:t.act;return `${f.code}. ${st.st} : [${st.biz||t.biz||'사업부'}] ${st.biz?f.o:(nm||f.nl||st.nl)}_${ac||'활동 내용'}`};
 const eg=(b,bi,d)=>d.g[bi]||(d.g[bi]=b.rows.map(()=>Array(b.cols.length).fill('')));
 const el=(b,bi,d)=>d.l[bi]||(d.l[bi]=(b.pre||[[]]).map(p=>{const r=Array(b.cols.length).fill('');p.forEach((x,i)=>r[i]=x);return r}));
@@ -867,8 +878,8 @@ function blk(b,bi,d,n){let h=`<div class="chd"><h3><svg class="pin" viewBox="0 0
  else if(b.cat)h+=catUI(b,bi,d);else{h+=el(b,bi,d).map((r,ri)=>`<details class="rw"><summary><span>${esc((r[0]+' '+(r[1]||'')).trim()||'행 '+(ri+1))}</span><button class="x" data-a="dl" data-b="${bi}" data-r="${ri}">×</button></summary><div class="gr">${b.cols.map((l,ci)=>`<label>${l}<input class="i" data-k="l" data-b="${bi}" data-r="${ri}" data-c="${ci}" value="${esc(r[ci])}"></label>`).join('')}</div></details>`).join('')+`<button class="ad" data-a="al" data-b="${bi}">+ 행 추가</button>`+(b.sum!=null?`<div class="sm" id="sm${bi}">합계 ${lsum(b,bi,d)}</div>`:'')}
  return h}
 function body(c,d){const nb=c.f.bl.length,s=S.step;if(s<nb)return blk(c.f.bl[s],s,d,s+1);const t=s-nb;
- if(t<2){const k=t?'q':'p';return `<div class="chd"><h3>${t?'예정':'진행'} 사항</h3></div>`+d[k].map((x,i)=>`<div class="it"><b>${circ[i]||'-'}</b><textarea class="i" rows="2" data-k="${k}" data-i="${i}">${esc(x)}</textarea></div>`).join('')+`<button class="ad" data-a="ai" data-t="${k}">+ 항목 추가</button>`}
- return `<div class="chd"><h3>지원 요청</h3></div><textarea class="i" rows="6" data-k="r">${esc(d.r)}</textarea>`}
+ if(t<2){const k=t?'q':'p',title=t?'예정 사항':'진행 사항';return `<div class="chd"><h3>${title}</h3></div><p class="note-help">항목별로 입력할 수 있으며, 잘못 추가한 항목은 오른쪽 삭제 버튼으로 제거할 수 있습니다.</p>`+d[k].map((x,i)=>`<div class="note-row"><textarea class="i" rows="2" data-k="${k}" data-i="${i}" aria-label="${title} ${i+1}">${esc(x)}</textarea><button type="button" class="note-del" data-a="rmnote" data-k="${k}" data-i="${i}" aria-label="${title} ${i+1} 삭제" title="항목 삭제">×</button></div>`).join('')+`<button type="button" class="note-add" data-a="ai" data-t="${k}">＋ ${title} 추가</button>`}
+ const supports=supportItems(d);return `<div class="chd"><h3>지원 요청</h3></div><p class="note-help">본사·사업부·지점 등에 요청할 지원 내용을 항목별로 입력하세요.</p>`+supports.map((x,i)=>`<div class="note-row"><textarea class="i" rows="3" data-k="s" data-i="${i}" aria-label="지원 요청 ${i+1}">${esc(x)}</textarea><button type="button" class="note-del" data-a="rmnote" data-k="s" data-i="${i}" aria-label="지원 요청 ${i+1} 삭제" title="항목 삭제">×</button></div>`).join('')+`<button type="button" class="note-add" data-a="as">＋ 지원 요청 추가</button>`}
 function render(){const c=cur(),{g,st,f}=c,d=dat(f);
  $('#gt').innerHTML=GRP.map((x,i)=>`<button class="${i==S.g?'on':''}" data-a="g" data-i="${i}"><b>${x.id}</b><span>${x.n}</span></button>`).join('');
  $('#sc').innerHTML=g.sets.length>1?g.sets.map((x,i)=>`<button class="${i==S.s?'on':''}" data-a="s" data-i="${i}">${x.forms[0].code} ${x.biz}</button>`).join(''):'';
@@ -893,7 +904,7 @@ function build(c){const{st,f}=c,d=dat(f),R=[],add=(...x)=>R.push(x);let n=0;
   else{add(...b.cols.map(l=>({v:l,t:'h'})));el(b,bi,d).forEach(r=>add(...r.map(v=>({v:nv(v),t:'n'}))));
    if(b.sum!=null){add({v:'합계',c:b.sum,t:'h'},{v:lsum(b,bi,d),t:'n'},...(b.cols.length>b.sum+1?[{v:'',c:b.cols.length-b.sum-1,t:'n'}]:[]))}}});
  [['진행',d.p],['예정',d.q]].forEach(([t,a])=>{n++;add({v:`${n}) ${t} 사항`,c:W,t:'S'});a.forEach((x,i)=>add({v:`${circ[i]||'-'} ${x}`,c:W,t:'x',h:hh(x)}))});
- n++;add({v:`${n}) 지원 요청 : ${d.r}`,c:W,t:'x',h:hh(d.r)});return R}
+ const sr=supportItems(d).map(x=>String(x||'').trim()).filter(Boolean);n++;add({v:`${n}) 지원 요청`,c:W,t:'S'});if(sr.length)sr.forEach((x,i)=>add({v:`${circ[i]||'-'} ${x}`,c:W,t:'x',h:hh(x)}));else add({v:'',c:W,t:'x',h:hh('')});return R}
 const bd={style:'thin',color:{rgb:'000000'}},BB={top:bd,bottom:bd,left:bd,right:bd},AL={horizontal:'center',vertical:'center',wrapText:true};
 const ST={h:{font:{bold:true,sz:10},fill:{fgColor:{rgb:'D9D9D9'}},alignment:AL,border:BB},y:{font:{bold:true,sz:10},fill:{fgColor:{rgb:'FFFF00'}},alignment:AL,border:BB},n:{font:{sz:10},alignment:AL,border:BB},
  T:{font:{bold:true,sz:14}},S:{font:{bold:true,sz:11}},U:{font:{sz:10},alignment:{horizontal:'right'}},x:{font:{sz:10},alignment:{vertical:'top',wrapText:true}},f:{font:{sz:8,color:{rgb:'888888'}}}};
@@ -959,7 +970,7 @@ async function runAn(){const runId=++AN_RUN,c=cur(),formCode=c.f.code,formType=c
  '출력 JSON: {"stage":"현재 공정 단계 한 줄","eval":"진척 평가 2~3문장","next":"다음 주요 공정과 예상 시점","ideas":[{"item":"","when":"투입 시점","action":"판촉·제안 내용","who":"접촉 대상(시공사 구매·공무, 설계사, 시행사, 감리 등)","pri":"상|중|하"}],"progress":[""],"plan":[""],"support":""}'].join('\n');
  try{const r=await sm.json(p,{modelTier:'default'});const now=cur();if(runId!==AN_RUN||now.f.code!==formCode||now.f.o!==formType)return;d.an=r;d.anKey=formCode+'/'+formType;if(!await sv()){delete d.an;return}if(!$('#an').hidden)$('#anb').innerHTML=anView(now,d)}
  catch(e){if(runId!==AN_RUN)return;const now=cur();if(now.f.code!==formCode||now.f.o!==formType)return;$('#an').hidden=true;toast(e&&e.code=='not_granted'?'분석 사용이 허용되지 않았습니다':'분석하지 못했습니다. 잠시 후 다시 시도해 주세요')}}
-async function applyAn(){const c=cur(),d=dat(c.f),r=d.an;if(!r)return;const before=JSON.stringify(d),add=(a,xs)=>(xs||[]).filter(x=>x&&String(x).trim()).forEach(x=>{const i=a.findIndex(y=>!y.trim());i>=0?a[i]=x:a.push(x)});add(d.p,r.progress);add(d.q,r.plan);if(r.support&&r.support.trim())d.r=d.r?'\n'+r.support:r.support;if(!await sv()){D[c.f.code+'/'+c.f.o]=JSON.parse(before);render();return}render();$('#an').hidden=true;toast('진행·예정·지원요청에 반영했습니다')}
+async function applyAn(){const c=cur(),d=dat(c.f),r=d.an;if(!r)return;const before=JSON.stringify(d),add=(a,xs)=>(xs||[]).filter(x=>x&&String(x).trim()).forEach(x=>{const i=a.findIndex(y=>!y.trim());i>=0?a[i]=x:a.push(x)});add(d.p,r.progress);add(d.q,r.plan);if(r.support&&r.support.trim()){syncSupport(d);const v=String(r.support).trim();if(!d.s.some(x=>String(x||'').trim()===v))d.s.push(v);syncSupport(d)}if(!await sv()){D[c.f.code+'/'+c.f.o]=JSON.parse(before);render();return}render();$('#an').hidden=true;toast('진행·예정·지원요청에 반영했습니다')}
 function catUI(b,bi,d){const rs=el(b,bi,d),ct=b.cat[Math.min(S.mc||0,b.cat.length-1)];
  let h=b.cat.length>1?`<div class="mc">${b.cat.map((x,i)=>`<button class="${x==ct?'on':''}" data-a="mc" data-i="${i}">${x[0]}</button>`).join('')}</div>`:'';
  ct[1].forEach(g=>{h+=`<h4>${g[0]}</h4>`+rs.map((r,ri)=>r[0]==g[0]?`<details class="rw"><summary><span>${esc(r[1]||g[0])}</span><button class="x" data-a="dl" data-b="${bi}" data-r="${ri}">×</button></summary><div class="gr">${b.cols.map((l,ci)=>ci?`<label>${l}<input class="i" data-k="l" data-b="${bi}" data-r="${ri}" data-c="${ci}" value="${esc(r[ci])}"></label>`:'').join('')}</div></details>`:'').join('')+`<button class="ad" data-a="al" data-b="${bi}" data-g="${g[0]}">+ ${g[0]} 행 추가</button>`});
@@ -978,7 +989,7 @@ function modelA(c){const{st,f}=c,d=dat(f),b=f.bl[0],m=f.bl[1],H=[],C=[],O=[],nr=
  else rows.forEach(rw=>{const rr=nr(22);let q=0;xc.forEach(([,s],j)=>{put(rr,q,s,j?nv(rw[j]||''):rw[j],'n');q+=s})});
  const si=m.sum,sq=xc.slice(0,si).reduce((a,x)=>a+x[1],0),ss=xc[si][1];r=nr(22);put(r,0,sq,'합계','h');put(r,sq,ss,lsum(m,1,d),'n');if(11-sq-ss>0)put(r,sq+ss,11-sq-ss,'','n');O.push([m0,0,H.length-1,10]);
  const tail=(n,t,a)=>{nr(8);const r=nr(18);put(r,0,11,`${n}) ${t}`,'S');const L=a.slice();while(L.length<2)L.push('');L.forEach((x,i)=>{const rr=nr(Math.max(16,hh(x)));put(rr,0,11,`${circ[i]||'-'} ${x}`,'x')})};
- tail(3,'진행 사항',d.p);tail(4,'예정 사항',d.q);nr(8);r=nr(Math.max(40,hh(d.r)));put(r,0,11,`5) 지원 요청 : ${d.r}`,'x');
+ tail(3,'진행 사항',d.p);tail(4,'예정 사항',d.q);nr(8);r=nr(18);put(r,0,11,'5) 지원 요청','S');supportItems(d).map(x=>String(x||'').trim()).filter(Boolean).forEach((x,i)=>{r=nr(Math.max(16,hh(x)));put(r,0,11,`${circ[i]||'-'} ${x}`,'x')});
  return{n:11,cw:9.6,H,C,O,img:d.ph?{src:d.ph,c0:6,c1:10,r0:t0+1,r1:t1}:null}}
 const mdl=c=>c.f.bl[0].xr?modelA(c):modelG(c);
 function prevM(M){return `<div class="xg" style="grid-template-columns:repeat(${M.n},1fr);grid-template-rows:${M.H.map(h=>`minmax(${Math.round(h*1.33)}px,auto)`).join(' ')}">`+M.C.map(x=>`<div class="g${x.t}" style="grid-row:${x.r+1}/span ${x.rs};grid-column:${x.c+1}/span ${x.cs}">${x.img?`<img src="${x.img}" alt="">`:esc(x.v)}</div>`).join('')+'</div>'}
@@ -1019,20 +1030,22 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  if(a=='dn'){dl();return}
  if(a=='g'){S.g=i;S.s=0;S.o=0;S.step=0}else if(a=='s'){S.s=i;S.o=0;S.step=0}else if(a=='o'){S.o=i;S.step=0}else if(a=='p')S.step=i;else if(a=='mc')S.mc=i;
  else if(a=='pv')S.step=Math.max(0,S.step-1);else if(a=='nx')S.step=Math.min(ns-1,S.step+1);
- else if(a=='ai')d[t.dataset.t].push('');
+ else if(a=='ai'){d[t.dataset.t].push('')}
+ else if(a=='as'){syncSupport(d);d.s.push('');syncSupport(d)}
+ else if(a=='rmnote'){const k=t.dataset.k,ri=+t.dataset.i;if(k==='s'){syncSupport(d);if(ri>=0&&ri<d.s.length)d.s.splice(ri,1);syncSupport(d)}else if((k==='p'||k==='q')&&ri>=0&&ri<d[k].length)d[k].splice(ri,1)}
  else if(a=='al'){const b=c.f.bl[+t.dataset.b],r=Array(b.cols.length).fill('');if(t.dataset.g)r[0]=t.dataset.g;el(b,+t.dataset.b,d).push(r)}
  else if(a=='tg'){e.preventDefault();const kk=t.dataset.b+'.'+t.dataset.i;d.v[kk]=tgOn(d.v[kk])?'X':'O'}
  else if(a=='obm'){S.obm=!S.obm;if(!S.obm)S.obt=0}
  else if(a=='obt'){S.obt=!S.obt}
  else if(a=='obf'){obTxt(d,c.f.bl[0])}
  else if(a=='dl'){e.preventDefault();const b=+t.dataset.b;el(c.f.bl[b],b,d).splice(+t.dataset.r,1)}
- const changed=['ai','al','tg','dl','obf'].includes(a);if(changed&&!await sv()){toast('변경 내용을 저장하지 못했습니다. 백업을 내려받고 저장공간을 확인하세요')}render();if(['g','s','o','p','pv','nx'].includes(a))window.scrollTo({top:0})});
+ const changed=['ai','as','rmnote','al','tg','dl','obf'].includes(a);if(changed&&!await sv()){toast('변경 내용을 저장하지 못했습니다. 백업을 내려받고 저장공간을 확인하세요')}render();if(['g','s','o','p','pv','nx'].includes(a))window.scrollTo({top:0})});
 document.addEventListener('input',async e=>{const t=e.target,a=t.dataset;if(!a.k)return;const c=cur(),d=dat(c.f),v=t.value;
  if(a.k=='t')d.t[a.key]=v;else if(a.k=='v'){d.v[a.b+'.'+a.i]=v;const w=$('#pgw');if(w)w.innerHTML=prog(c.f.bl[+a.b],+a.b,d)}
  else if(a.k=='obx')S.obv=v;
  else if(a.k=='g'){eg(c.f.bl[+a.b],a.b,d)[+a.r][+a.c]=v;updG(+a.b,d,c.f)}
  else if(a.k=='l'){const b=c.f.bl[+a.b];el(b,a.b,d)[+a.r][+a.c]=v;const s=$('#sm'+a.b);if(s)s.textContent='합계 '+lsum(b,a.b,d)}
- else if(a.k=='p'||a.k=='q')d[a.k][+a.i]=v;else if(a.k=='r')d.r=v;
+ else if(a.k=='p'||a.k=='q')d[a.k][+a.i]=v;else if(a.k=='s'){syncSupport(d);d.s[+a.i]=v;syncSupport(d)}else if(a.k=='r')d.r=v;
  $('#tt').textContent=ttl(c);await sv()});
 /* ===== DB: 제품 · 재도장 단지 · 일괄등록 · 백업 ===== */
 const PDK='act-pdb',PCH=[['제품명','n'],['제조사','mf'],['일반명','g'],['출규','pk'],['혼규','mk'],['단위','un'],['비중','sg'],['SVR','svr'],['추천도막','dft'],['혼합비기준','mixt'],['희석제명','tn'],['희석제코드','tc'],['희석율(%)','trp'],['희석제규격','ts'],['건조시간','dry'],['가사시간','pot'],['표면처리','sp'],['선행도장','pre'],['후속도장','nxt'],['포장규격','pks'],['TDS출처URL','src'],['TDS개정일','rev'],['자료확인일','chk'],['검증여부','ver'],['메모','memo'],['제품설명','d'],['용도','us']];
@@ -2329,12 +2342,12 @@ function obTxt(d,b){const t=String(S.obv||'').trim();if(!t){toast('개요판 내
   sections.push('※ 내부 DB는 사용자가 등록한 자료입니다. 검증 여부·출처·확인일을 그대로 존중하고, 빈 값은 추정하지 마세요. 관련성이 낮은 자료는 근거로 사용하지 마세요.');return sections.join('\n\n');
  }
 
- const themeSections='① 결론 ② 시장규모와 성장 근거 ③ 핵심 고객·프로젝트 ④ 경쟁·KCC 미진입 영역 ⑤ 제품 교차판매 ⑥ 매출 기회와 산식 ⑦ 연계 영업전략 5개 ⑧ 상무·본부 지원요청 ⑨ 30·90·180일 실행계획';
+ const themeSections='① 핵심 결론 ② 시장의 정의·전체 규모·성장 흐름 ③ 시장 참여 제조사·공급사별 규모와 경쟁구도 ④ 실제 수요처·거래선·사용 메이커·제품·사용량·구매금액 ⑤ KCC 현재 공급·점유 현황과 미진입 영역 ⑥ 개설 목표 거래선의 시장규모·현재 공급구조·전환 가능성 ⑦ 거래선 확보 시 KCC 신규 매출·시장점유 변화(근거·산식) ⑧ 추가 미개척 거래선과 우선 공략순서 ⑨ 실행 운영계획·기대효과 ⑩ 본사·기술·생산·가격·마케팅 지원요청 ⑪ 30·90·180일 실행계획';
  byId('act-ai-research-build').addEventListener('click',()=>{
   const topic=byId('act-ai-topic').value.trim();if(!topic)return say('조사 주제를 입력해 주세요.');
   const style=byId('act-ai-style').value;
-  const standard='울산 전 지역을 기본으로 KCC 도료·건축자재 영업기회를 조사한다. 시장범위는 건축(신축·재도장·공동주택·정비사업·상업시설), 플랜트(정유·석유화학·발전·산업설비·탱크·배관), 리피니쉬, 공업(자동차·조선·기계·철구조물·제조시설), 내화, 우레아·특수방수, MAS·조달, 포장재, 공공·민간 투자, 건축자재, 도장장비, 상품, 인테리어 및 연관시장이다. 신규시장으로 AI 데이터센터, 국가산단 고도화, 반도체·클린룸, 이차전지, 수소·에너지저장, 신재생에너지, 저온물류, 환경·폐수, 도로·교량, 병원·학교, 식품·농축산, 노후공장 보수, 유휴부지 재생, 모듈러 건축, 선박·해양구조물, 산업용 바닥·특수코팅, 시설물 장기보수를 함께 살핀다. KCC 제품군은 건축 수성·유성, 에폭시·우레탄·폴리우레아, 중방식·방청·내열, 내화, 리피니쉬·공업·선박·플랜트 도료, 석고보드·미네랄울·단열재·창호·바닥재, 도장장비·상품을 검토하되 실제 적용은 공식 TDS·시방서로 확인한다. 공식 원문을 우선 확인하고 게시일·확인일·원문 URL을 제시한다. 확인 사실·분석 판단·전략 제안을 분리한다. 공사비 전체를 도료 매출로 간주하지 않고 실제 도료·자재비만 분석한다. 확인되지 않은 업체·담당자·연락처·일정·매출·시장점유율을 만들지 않는다. 잠재매출·제안매출·견적매출·수주매출·실제매출을 구분하고 추정에는 가정·산식·신뢰도를 표시한다. 각 기회에서 제품·거래처·설계·시공·유지보수로 이어지는 후속 영업을 최소 5개 검토한다.';
-  const body=style==='theme'?`상무님 보고용 테마 전략보고서로 작성한다. 시장 전체와 KCC 점유율 확대 관점은 유지하되 본문은 2페이지 이내 분량으로 요약한다. 맨 앞에 핵심 결론 5줄, 이후 구조는 ${themeSections}. 연계 영업전략은 정확히 5개를 제시하되 각 전략은 대상·접근·기대효과를 한 줄씩만 쓴다. 수치에는 근거와 산식을 붙이고 확인 불가 수치는 비워둔다. 임원 의사결정과 회사 지원요청은 마지막에 3개 이내로 정리한다.`:'오늘 실행할 영업기회만 최대 5건 선정한다. 각 기회는 공사명·위치·발주처/시공사·공사단계·도료 적용부위·접근대상·원문 링크·오늘 할 행동을 한 줄씩 요약한다. 오늘 실행과 30~180일 선행판촉을 구분하고, 매출 근거가 약한 기회는 제외하거나 미확인으로 표시한다.';
+  const standard='울산 전 지역을 기본으로 하되 사용자가 입력한 영업목표를 먼저 해석하고, 그 목표를 달성하는 데 필요한 시장을 AI가 스스로 발굴·정의한다. 사용자가 특정 시장이나 제품을 지정하지 않았다면 기존에 언급된 시장에만 한정하지 말고 연관·대체·신규 수요시장까지 탐색한다. 특정 제품이나 사례는 조사 방법을 설명하는 예시일 뿐 조사 범위를 고정하는 조건으로 취급하지 않는다.\n\n[시장 분석의 핵심 흐름]\n1) 시장 경계와 수요를 정의한다: 울산 전체 시장, 실제 도료·관련 자재 시장, KCC가 접근 가능한 시장을 분리하고 연간 물량·금액·성장 흐름을 조사한다. 공사비 전체를 도료 매출로 환산하지 않는다.\n2) 공급구조와 경쟁구도를 밝힌다: 시장 안의 제조사·브랜드·공급사·시공사·유통사를 찾아내고, 각 업체의 회사 전체 규모와 해당 시장/제품군 규모를 구분한다. 시장별 실적이 공개되지 않으면 회사 전체 매출을 시장 매출처럼 사용하지 말고 미확인으로 표시한다.\n3) 실제 수요처와 거래 흐름을 파악한다: 주요 발주처·실사용 업체·도장업체·제조업체·유통거래선을 식별하고, 확인 가능한 범위에서 현재 사용하는 메이커·브랜드·제품·구매량·구매금액·구매주기·공급경로를 조사한다. 확인되지 않은 사용 브랜드와 수량은 추정해 사실처럼 쓰지 않는다.\n4) KCC 현 위치를 비교한다: 기존 KCC 거래·공급 여부, 현재 점유/납품 규모, 미진입 또는 경쟁사 공급 영역을 확인한다. 자료가 없으면 현장 확인 과제로 분리한다.\n5) 목표 거래선의 전환 가치를 계산한다: 사용자가 개설·확대하려는 거래선의 연간 수요, 현재 공급구조, 전환 가능 물량, 예상 KCC 공급액을 구분한다. 산식·단가·물량·전환율 가정·근거·신뢰도를 공개하고 잠재매출, 제안매출, 견적매출, 수주매출, 실제매출을 혼용하지 않는다.\n6) 시장 변화와 확대 효과를 제시한다: 목표 거래선 확보 전후의 KCC 공급액·점유율·경쟁사 공급구조 변화를 같은 기준으로 비교한다. 확인된 데이터가 부족하면 수치 대신 계산에 필요한 자료와 확인 방법을 제시한다.\n7) 다음 거래선을 발굴한다: 동일 수요구조·공급망·제품 적용처를 가진 미개척 거래선을 추가로 찾고, 매출 잠재력·진입 가능성·접근 시급성·KCC 적합성을 기준으로 우선순위를 정한다.\n8) 영업 운영과 지원을 설계한다: 거래선별 의사결정자·설계·발주·시공·구매 경로, 첫 접촉 명분, 기술제안·샘플·시험·등록·견적·현장 적용 순서를 제시한다. 필요한 본사·기술·생산·가격·마케팅·물류 지원과 기대효과를 연결한다.\n\n[자료·검증 원칙]\n공식기관·발주처·기업·조달 원문과 KCC 공식 제품자료를 우선 확인하고 게시일·확인일·원문 URL을 남긴다. 울산시 및 5개 구·군, 나라장터·MAS, 건축HUB·세움터·국토교통부, KISCON, 공공기관, 산업단지·기업 투자·공장 신설·증설·보수 자료 등은 주제에 맞을 때 선택해 활용한다. 모든 자료원을 기계적으로 나열하지 말고 해당 시장에 실제로 맞는 자료를 찾는다. 유료정보가 필요하면 서비스명·제공정보·유료 여부·무료 대체경로를 구분한다. 사실·분석·가정·현장 확인 필요사항을 분리하고, 중복 집계·표본 한계·자료 공백을 명시한다. 업체·담당자·연락처·브랜드 사용·수량·매출·점유율을 만들어내지 않는다. 제품 적용은 KCC 공식 TDS·시방서로 확인한다.';
+  const body=style==='theme'?`상무님 보고용 테마 전략보고서로 작성한다. 단순 시장정보 나열이 아니라 시장 전체 규모→경쟁사·공급사 구조→실제 수요처와 사용 메이커·물량→목표 거래선의 현재 공급구조→KCC 확보 시 매출·점유 변화→후속 미개척 거래선 공략→필요 지원으로 이어지는 하나의 전략 스토리로 작성한다. 시장 전체와 KCC 점유율 확대 관점은 유지하되 본문은 2페이지 이내 분량으로 요약한다. 맨 앞에 핵심 결론 5줄, 이후 구조는 ${themeSections}. 연계 영업전략은 정확히 5개를 제시하되 각 전략은 대상·접근·기대효과를 한 줄씩만 쓴다. 수치에는 근거와 산식을 붙이고 확인 불가 수치는 비워둔다. 임원 의사결정과 회사 지원요청은 마지막에 3개 이내로 정리한다.`:'오늘 실행할 영업기회만 최대 5건 선정한다. 각 기회는 공사명·위치·발주처/시공사·공사단계·도료 적용부위·접근대상·원문 링크·오늘 할 행동을 한 줄씩 요약한다. 오늘 실행과 30~180일 선행판촉을 구분하고, 매출 근거가 약한 기회는 제외하거나 미확인으로 표시한다.';
   const prompt=`[역할]\n당신은 KCC 울산 도료·건축자재 영업전략 파트너다.\n\n[사양서·TDS 원문 처리]\nKCC 자료에서 글자 사이 균등 맞춤 공백이 발견되면 공백을 제거한 문장도 읽어 문맥으로 해석하되 원문과 수치·단위·조건은 보존한다. 단지사양서의 요구조건과 제품 데이터시트의 기술조건은 각각 출처를 구분한다. 제품 DB와 공백 정규화로 연결하고, 여러 제품이 일치하면 후보를 제시해 사용자가 선택하도록 하며 임의 확정하지 않는다. 연결되지 않은 제품·항목은 미확인으로 표시한다.\n\n[우선 조사 원천]\nKCC 공식 홈페이지·제품자료, 울산시 및 5개 구·군 공고·계약정보, 나라장터 입찰·낙찰·MAS, 건축HUB·세움터·국토교통부 건축 인허가·착공·준공자료, KISCON, 공기업·공공기관 발주계획, 산업단지·기업 투자 및 공장 신설·증설·보수 발표, 설계용역·사전규격, 민간 투자·개발사업 공개정보를 우선 확인한다. 유료정보가 필요하면 서비스명·제공정보·유료 여부·무료 대체경로를 구분한다.\n\n[조사 주제]\n${topic}\n\n[조사 방식]\n${standard}\n\n[보고서 방식]\n${body}\n\n[자료 원칙]\n- 공식기관·발주처·기업·조달 원문을 우선한다. 원문 링크가 없으면 확인 불가로 표시한다.\n- 공사 단계와 게시일을 확인하고 중복 프로젝트를 제거한다.\n- 시장 전체 규모와 실제 접근 가능한 시장을 구분한다.\n- 제품 적용은 KCC 공식 TDS·시방서로 확인하며, 근거가 없으면 적용 가능성 또는 확인 필요로 표현한다.\n- 조사 시점의 최신 정보를 확인하고, 자료의 게시일과 확인일을 명시한다.\n\n[출력]\n한국어로 작성한다. 핵심 결론부터 제시하고 반복·일반론·긴 배경설명은 제외한다. 표와 짧은 문장을 우선한다. 실전 영업기회 보고서는 최대 5건, 상무님 테마보고서는 2페이지 이내를 목표로 한다. 사실·판단·제안을 구분하고 핵심 원문 출처만 제시한다. 자료가 부족하면 미확인으로 표시한다.`;
   byId('act-ai-research-prompt').value=prompt;say('간결한 조사 요청문을 만들었습니다. 복사해 ChatGPT에 전달하세요.');
  });
@@ -2387,7 +2400,7 @@ function obTxt(d,b){const t=String(S.obv||'').trim();if(!t){toast('개요판 내
    if(obj.progress&&Array.isArray(obj.progress)){const v=cleanList(obj.progress);if(v.length)d.p=append?[...(d.p||[]).filter(x=>String(x||'').trim()),...v]:v}
    if(obj.planned&&Array.isArray(obj.planned)){const v=cleanList(obj.planned);if(v.length)d.q=append?[...(d.q||[]).filter(x=>String(x||'').trim()),...v]:v}
    const auditNotes=[...cleanList(obj.sources).map(x=>'출처: '+x),...cleanList(obj.uncertainties).map(x=>'확인 필요: '+x)];if(auditNotes.length)d.p=[...(d.p||[]).filter(x=>String(x||'').trim()),...auditNotes];
-   if(obj.support_request&&String(obj.support_request).trim())d.r=append?[d.r,String(obj.support_request).trim()].filter(Boolean).join('\n\n'):String(obj.support_request).trim();
+   if(obj.support_request&&String(obj.support_request).trim()){syncSupport(d);const v=String(obj.support_request).trim();if(append){if(!d.s.some(x=>String(x||'').trim()===v))d.s.push(v)}else d.s=[v];syncSupport(d)}
    if(!t.f.bl[0].lay){d.t=d.t||{};const meta=obj.meta&&typeof obj.meta==='object'?obj.meta:{};pending.allowedMeta.forEach(k=>{if(['biz','nm','act'].includes(k)&&meta[k]&&(!d.t[k]||byId('act-ai-overwrite').checked))d.t[k]=String(meta[k])})}
    S.g=t.gi;S.s=t.si;S.o=t.fi;S.step=0;
    if(!await sv()){D=snapshot;render();throw new Error('저장에 실패해 변경 내용을 원래 상태로 되돌렸습니다. 기기 저장공간과 백업을 확인하세요.')}
