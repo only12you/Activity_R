@@ -725,7 +725,7 @@ html body #ti2 input.i:not([type=checkbox]):not([type=radio]):not([type=file]){f
    <h4>② 조사 결과 붙여넣기</h4>
    <p>ChatGPT 조사 결과를 붙여넣으세요. 출처와 확인 근거는 유지합니다.</p>
    <label class="act-ai-label" for="act-ai-material">사내보고 장표 AI 결과 원문</label>
-   <textarea class="act-ai-area tall" id="act-ai-material" placeholder="사내보고 장표용 AI 프롬프트로 작성한 결과 전체를 붙여넣으세요. 설명문, 항목, 수치, 표, 출처를 모두 포함해도 됩니다."></textarea>
+   <textarea class="act-ai-area tall" id="act-ai-material" placeholder="테마보고서 조사 결과 전체를 붙여넣으세요. 핵심 결론, 통합 표, 수치 근거와 출처를 포함해도 됩니다."></textarea>
    <details class="act-ai-table-work">
     <summary>설명문을 표로 바꾸기 (선택)</summary>
     <p class="act-ai-table-note">조사 결과를 바탕으로 표 요청문을 만들고 ChatGPT에 전달하세요. 표의 항목은 미리 정하지 않습니다. 내용에 맞는 핵심 통합 표 하나만 만들도록 합니다.</p>
@@ -735,13 +735,14 @@ html body #ti2 input.i:not([type=checkbox]):not([type=radio]):not([type=file]){f
    </details>
    <div class="act-ai-table-work">
     <strong>조사 결과 핵심 표 만들기</strong>
-    <p class="act-ai-table-note">ChatGPT가 만든 핵심 통합 표 하나를 붙여넣고 변환하세요. 셀을 수정한 뒤 Activity 변환에 포함하면 기존 Activity 양식의 적합한 표 항목에 반영할 수 있습니다.</p>
+    <p class="act-ai-table-note">ChatGPT가 만든 핵심 통합 표를 붙여넣고 변환하세요. 셀을 수정한 뒤 현재 Activity 보고서에 별도 표로 첨부할 수 있습니다. 기존 양식의 입력 항목이나 표 구조는 변경하지 않습니다.</p>
     <label class="act-ai-label" for="act-ai-table-source">표 원문 붙여넣기</label>
     <textarea id="act-ai-table-source" class="act-ai-area tall" placeholder="ChatGPT가 작성한 Markdown 표를 붙여넣으세요. 표 항목이나 열은 미리 지정하지 않습니다."></textarea>
     <div class="act-ai-actions">
      <button type="button" id="act-ai-table-convert" class="primary">표로 변환</button>
      <button type="button" id="act-ai-table-copy-all">표 복사</button>
-     <button type="button" id="act-ai-table-to-material">Activity 반영용 원문에 표 추가</button>
+     <button type="button" id="act-ai-table-to-material">Activity 변환 원문에 표 추가</button>
+     <button type="button" id="act-ai-table-attach" class="primary">현재 Activity 보고서에 표 첨부</button>
      <button type="button" id="act-ai-table-clear">표 지우기</button>
     </div>
     <div id="act-ai-table-output" class="act-ai-edit-wrap" aria-live="polite"></div>
@@ -941,7 +942,9 @@ function build(c){const{st,f}=c,d=dat(f),R=[],add=(...x)=>R.push(x);let n=0;
   else{add(...b.cols.map(l=>({v:l,t:'h'})));el(b,bi,d).forEach(r=>add(...r.map(v=>({v:nv(v),t:'n'}))));
    if(b.sum!=null){add({v:'합계',c:b.sum,t:'h'},{v:lsum(b,bi,d),t:'n'},...(b.cols.length>b.sum+1?[{v:'',c:b.cols.length-b.sum-1,t:'n'}]:[]))}}});
  [['진행',d.p],['예정',d.q]].forEach(([t,a])=>{n++;add({v:`${n}) ${t} 사항`,c:W,t:'S'});a.forEach((x,i)=>add({v:`${circ[i]||'-'} ${x}`,c:W,t:'x',h:hh(x)}))});
- const sr=supportItems(d).map(x=>String(x||'').trim()).filter(Boolean);n++;add({v:`${n}) 지원 요청`,c:W,t:'S'});if(sr.length)sr.forEach((x,i)=>add({v:`${circ[i]||'-'} ${x}`,c:W,t:'x',h:hh(x)}));else add({v:'',c:W,t:'x',h:hh('')});return R}
+ const sr=supportItems(d).map(x=>String(x||'').trim()).filter(Boolean);n++;add({v:`${n}) 지원 요청`,c:W,t:'S'});if(sr.length)sr.forEach((x,i)=>add({v:`${circ[i]||'-'} ${x}`,c:W,t:'x',h:hh(x)}));else add({v:'',c:W,t:'x',h:hh('')});
+ if(Array.isArray(d.themeTable)&&d.themeTable.length){n++;add({v:`${n}) 테마보고서 핵심 통합 표`,c:W,t:'S'});const rows=d.themeTable.filter(r=>Array.isArray(r));const cols=Math.max(1,...rows.map(r=>r.length));rows.forEach((row,ri)=>{let used=0;const cells=row.map((v,ci)=>{const span=cols>W?1:(ci===row.length-1?W-used:Math.max(1,Math.floor(W/cols)));used+=span;return{v:String(v??''),c:span,t:ri===0?'h':'n',h:Math.max(24,hh(String(v??'')))}});add(...cells)})}
+ return R}
 const bd={style:'thin',color:{rgb:'000000'}},BB={top:bd,bottom:bd,left:bd,right:bd},AL={horizontal:'center',vertical:'center',wrapText:true};
 const ST={h:{font:{bold:true,sz:10},fill:{fgColor:{rgb:'D9D9D9'}},alignment:AL,border:BB},y:{font:{bold:true,sz:10},fill:{fgColor:{rgb:'FFFF00'}},alignment:AL,border:BB},n:{font:{sz:10},alignment:AL,border:BB},
  T:{font:{bold:true,sz:14}},S:{font:{bold:true,sz:11}},U:{font:{sz:10},alignment:{horizontal:'right'}},x:{font:{sz:10},alignment:{vertical:'top',wrapText:true}},f:{font:{sz:8,color:{rgb:'888888'}}}};
@@ -1015,7 +1018,7 @@ function catUI(b,bi,d){const rs=el(b,bi,d),ct=b.cat[Math.min(S.mc||0,b.cat.lengt
 const FN='Malgun Gothic',thin={style:'thin',color:{argb:'FF000000'}},bd4={top:thin,bottom:thin,left:thin,right:thin},mid={style:'medium',color:{argb:'FF000000'}};
 const fl=a=>({type:'pattern',pattern:'solid',fgColor:{argb:a}}),ft=(o={})=>({name:FN,size:10,...o}),ctr={horizontal:'center',vertical:'middle',wrapText:true};
 const XS={T:{font:ft({bold:true,size:14}),alignment:{vertical:'middle'}},S:{font:ft({bold:true,size:11}),alignment:{vertical:'bottom'}},U:{font:ft(),alignment:{horizontal:'right',vertical:'bottom'}},x:{font:ft(),alignment:{vertical:'top',wrapText:true}},f:{font:ft({size:8,color:{argb:'FF808080'}}),alignment:{vertical:'middle'}},h:{font:ft({bold:true}),fill:fl('FFD9D9D9'),alignment:ctr,border:bd4},y:{font:ft({bold:true}),fill:fl('FFFFFF00'),alignment:ctr,border:bd4},n:{font:ft(),alignment:ctr,border:bd4},v:{font:ft(),alignment:{horizontal:'center',vertical:'middle',shrinkToFit:true},border:bd4}};
-function modelG(c){const R=build(c),C=[],H=[];R.forEach((row,r)=>{let x=0;const k0=row[0];H.push(k0.h||(k0.t=='T'?26:k0.t=='S'?20:k0.t=='x'?16:22));const tt=row.reduce((a,k)=>a+(k.c||1),0),sc=tt<10&&!/^[TSx]$/.test(k0.t);let ox=0;row.forEach(k=>{const s0=k.c||1,s=sc?Math.max(1,Math.round((ox+s0)*10/tt)-Math.round(ox*10/tt)):s0;C.push({r,c:x,cs:s,rs:1,v:k.v,t:k.t});x+=s;ox+=s0})});return{n:10,cw:12,H,C,O:[]}}
+function modelG(c){const R=build(c),C=[],H=[],tableCols=Array.isArray(dat(c.f).themeTable)?Math.max(0,...dat(c.f).themeTable.filter(Array.isArray).map(r=>r.length)):0,N=Math.max(10,tableCols);R.forEach((row,r)=>{let x=0;const k0=row[0];H.push(k0.h||(k0.t=='T'?26:k0.t=='S'?20:k0.t=='x'?16:22));const tt=row.reduce((a,k)=>a+(k.c||1),0),sc=tt<10&&!/^[TSx]$/.test(k0.t);let ox=0;row.forEach(k=>{const s0=k.c||1,s=sc?Math.max(1,Math.round((ox+s0)*10/tt)-Math.round(ox*10/tt)):s0;C.push({r,c:x,cs:s,rs:1,v:k.v,t:k.t});x+=s;ox+=s0})});return{n:N,cw:Math.max(8,120/N),H,C,O:[]}}
 function modelA(c){const{st,f}=c,d=dat(f),b=f.bl[0],m=f.bl[1],H=[],C=[],O=[],nr=h=>H.push(h)-1,put=(r,q,s,v,t,rs=1,x)=>C.push({r,c:q,cs:s,rs,v,t,...x});
  let r=nr(26);put(r,0,11,ttl(c),'T');r=nr(20);put(r,0,2,'구분','h');st.forms.forEach((o,i)=>put(r,2+i*3,3,o.o,i==S.o?'y':'n'));
  nr(8);r=nr(18);put(r,0,11,'1) 현장 개요','S');const t0=H.length;
@@ -1027,7 +1030,8 @@ function modelA(c){const{st,f}=c,d=dat(f),b=f.bl[0],m=f.bl[1],H=[],C=[],O=[],nr=
  const si=m.sum,sq=xc.slice(0,si).reduce((a,x)=>a+x[1],0),ss=xc[si][1];r=nr(22);put(r,0,sq,'합계','h');put(r,sq,ss,lsum(m,1,d),'n');if(11-sq-ss>0)put(r,sq+ss,11-sq-ss,'','n');O.push([m0,0,H.length-1,10]);
  const tail=(n,t,a)=>{nr(8);const r=nr(18);put(r,0,11,`${n}) ${t}`,'S');const L=a.slice();while(L.length<2)L.push('');L.forEach((x,i)=>{const rr=nr(Math.max(16,hh(x)));put(rr,0,11,`${circ[i]||'-'} ${x}`,'x')})};
  tail(3,'진행 사항',d.p);tail(4,'예정 사항',d.q);nr(8);r=nr(18);put(r,0,11,'5) 지원 요청','S');supportItems(d).map(x=>String(x||'').trim()).filter(Boolean).forEach((x,i)=>{r=nr(Math.max(16,hh(x)));put(r,0,11,`${circ[i]||'-'} ${x}`,'x')});
- return{n:11,cw:9.6,H,C,O,img:d.ph?{src:d.ph,c0:6,c1:10,r0:t0+1,r1:t1}:null}}
+ if(Array.isArray(d.themeTable)&&d.themeTable.length){nr(8);r=nr(20);put(r,0,11,'6) 테마보고서 핵심 통합 표','S');const rows=d.themeTable.filter(x=>Array.isArray(x)),cols=Math.max(1,...rows.map(x=>x.length));rows.forEach((row,ri)=>{const rr=nr(Math.max(24,...row.map(v=>hh(String(v??'')))));let q=0;row.forEach((v,ci)=>{const span=cols>11?1:(ci===row.length-1?11-q:Math.max(1,Math.floor(11/cols)));put(rr,q,span,String(v??''),ri===0?'h':'n');q+=span})});}
+ const tableCols=Array.isArray(d.themeTable)?Math.max(0,...d.themeTable.filter(Array.isArray).map(x=>x.length)):0;return{n:Math.max(11,tableCols),cw:Math.max(7,105/Math.max(11,tableCols)),H,C,O,img:d.ph?{src:d.ph,c0:6,c1:10,r0:t0+1,r1:t1}:null}}
 const mdl=c=>c.f.bl[0].xr?modelA(c):modelG(c);
 function prevM(M){return `<div class="xg" style="grid-template-columns:repeat(${M.n},1fr);grid-template-rows:${M.H.map(h=>`minmax(${Math.round(h*1.33)}px,auto)`).join(' ')}">`+M.C.map(x=>`<div class="g${x.t}" style="grid-row:${x.r+1}/span ${x.rs};grid-column:${x.c+1}/span ${x.cs}">${x.img?`<img src="${x.img}" alt="">`:esc(x.v)}</div>`).join('')+'</div>'}
 async function dl(){const c=cur(),M=mdl(c);if(!window.ExcelJS){toast('엑셀 도구를 불러오지 못했습니다');return}
@@ -2389,7 +2393,7 @@ function obTxt(d,b){const t=String(S.obv||'').trim();if(!t){toast('개요판 내
 
 시장 규모, 실제 자재 수요, 경쟁·공급 구조, 현재 적용 현황, 적용 효과, KCC 공략 기회, 예상 매출과 실행 방안을 주제에 맞게 확인하라. 공식 자료와 원문을 우선하고 핵심 수치에는 기준연도·단위·산식·출처명을 붙여라. 사실·계산·추정·미확인을 구분하고 근거 없는 수치는 만들지 마라.
 
-출력은 임원 보고용으로 핵심만 작성하라. 고정 항목을 억지로 채우지 말고, 내용에 맞는 행·열을 정해 통합 표 하나로 요약하라. 표에는 의사결정에 필요한 시장 규모·적용 효과·KCC 기회·실행계획만 담고, 아래에는 결론과 우선 실행사항을 짧게 적어라. 중복·일반론·장황한 설명은 제외하라.`
+출력은 임원 보고용 테마보고서로 작성하라. 먼저 핵심 결론을 2~3문장으로 제시하고, 이어서 조사 주제에 가장 적합한 열 제목과 행 구성을 스스로 설계한 핵심 통합 표를 반드시 하나 작성하라. 표는 Markdown 표 형식으로 출력하고 코드펜스나 이미지로 감싸지 마라. 표의 열은 의사결정에 필요한 정보만 포함하며, 주제와 무관한 고정 항목을 억지로 넣지 마라. 수치에는 단위·기준시점·산식·출처를 표시하고, 사실·계산·추정·미확인을 명확히 구분하라. 실행계획은 담당 대상·실행 행동·시기·기대효과가 드러나게 작성하라. 표는 보고서에 바로 붙여넣을 수 있도록 셀마다 짧고 구체적으로 작성하고, 중복·일반론·장황한 설명은 제외하라.`
   :`KCC 울산 도료 영업 관점에서 아래 주제의 실제 영업기회를 조사하라.
 
 주제: ${topic}
@@ -2407,7 +2411,7 @@ function obTxt(d,b){const t=String(S.obv||'').trim();if(!t){toast('개요판 내
    if(!source)return say('먼저 조사 결과를 붙여넣어 주세요.');
    const prompt=`아래 조사 결과를 사내 임원보고용으로 핵심만 요약하라.
 주제: ${original||'원문에서 파악'}
-원문에 맞는 행·열로 통합 표 하나만 작성하고, 핵심 수치·효과·사업기회·실행사항만 남겨라. 수치·단위·기간·업체명·출처명은 보존하고 사실·계산·추정·미확인을 구분하라. 링크 주소와 중복·일반론·장황한 설명은 제외하라. 표 아래 결론은 2~3문장으로 제한하라.
+원문에 맞는 행·열로 핵심 통합 표 하나를 작성하라. 표는 반드시 Markdown 표로 출력하고 코드펜스를 사용하지 마라. 표의 열은 주제에 맞게 스스로 구성하되 핵심 수치·효과·사업기회·실행사항을 우선하고, 셀은 짧고 구체적으로 작성하라. 수치·단위·기간·업체명·출처명은 보존하고 사실·계산·추정·미확인을 구분하라. 확인되지 않은 값은 미확인으로 표시하고 임의 수치를 만들지 마라. 링크 주소와 중복·일반론·장황한 설명은 제외하라. 표 앞에는 핵심 결론 2~3문장을 작성하라.
 
 [원문]
 ${source}`;
@@ -2423,7 +2427,7 @@ ${source}`;
   try{
    const material=byId('act-ai-material').value.trim();if(!material)throw new Error('먼저 ChatGPT 조사 결과를 붙여넣으세요.');
    const t=selectedTarget(),schema=schemaText(t),db=dbContext('linked',material,byId('act-ai-topic').value);
-   const prompt=`[역할]\n당신은 KCC 울산 도료영업 Activity 보고서 편집 담당자다. 아래 조사 결과를 사용자가 선택한 기존 Activity 양식의 항목별로 정확하게 배치한다.\n\n[절대 원칙]\n- 선택된 양식과 항목명을 변경하지 않는다. 새로운 항목을 만들거나 다른 Activity 유형으로 바꾸지 않는다.\n- 조사 원문에 없는 사실·업체명·담당자·연락처·날짜·금액·물량을 만들어내지 않는다. 확인되지 않으면 빈 문자열로 둔다.\n- 반드시 요약형으로 작성한다. 각 입력칸은 핵심만 1~2문장, 가능하면 60자 이내로 쓴다. 장문 배경·일반론·반복 설명은 제외한다.\n- 같은 사실을 여러 칸에 중복 입력하지 않는다. 한 칸에는 해당 항목에 필요한 내용만 쓴다.\n- Activity 보고서에는 URL·하이퍼링크를 절대 넣지 않는다. 출처는 기관·업체·문서명과 기준일, 확인한 핵심 사실만 source_notes에 짧게 기록한다.\n- 기존 입력값은 사용자가 덮어쓰기 선택을 하지 않는 한 유지한다.\n- 시장·테마 분석 전체를 옮기지 않는다. 선택한 Activity에 직접 필요한 결론과 영업행동만 추린다. progress와 planned는 각각 최대 3개, 항목당 한 문장, support_request는 핵심 요청 1개로 압축한다. 확인되지 않은 사항은 uncertainties에 짧게 남긴다.\n- JSON 외의 설명이나 Markdown 코드펜스를 출력하지 않는다.\n- 양식의 meta_fields가 있으면 해당 키만 meta 객체에 채운다.\n- 원문에 통합 표가 있으면 표의 핵심 행을 우선 반영한다. 선택한 양식에 내용과 맞는 기존 list 표가 있으면 그 표의 실제 열 이름에 맞춰 list_rows로 입력한다. 새 표나 새 항목은 만들지 않는다. 맞는 기존 표가 없으면 기존 텍스트 입력칸과 진행사항에 핵심만 요약한다. list_rows 예: {"1":[{"도장사양":"외부 수성","현장스펙/당사제품":"제품명","물량":"100","단위":"L"}]}.\n\n[사용자가 선택한 Activity 양식 및 기존 값]\n${JSON.stringify(schema)}\n\n[AI가 조사한 영업정보 원문]\n${material}\n\n[내부 참고자료: 사용자 Activity DB]\n${db}\n\n[반환 형식]\n아래 JSON 구조를 정확히 따른다. values 객체에는 위 양식 스키마에 존재하는 field id만 사용한다. kv·grid·list 모두 field id를 그대로 쓴다. 값은 문자열로 작성한다. 수식/합계 열은 제외한다. form.meta_fields에 제시된 키만 meta 객체에 넣는다. progress와 planned는 문자열 배열, support_request는 문자열, uncertainties는 확인이 필요한 사항 배열, source_notes는 출처 이름·기준일·핵심 근거를 담은 문자열 배열이다. URL은 출력하지 않는다.\n{"meta":{"act":"활동 내용"},"values":{"b0f1":"값"},"list_rows":{"1":[{"도장사양":"외부 수성","현장스펙/당사제품":"제품명"}]},"progress":["진행사항"],"planned":["예정사항"],"support_request":"지원요청","uncertainties":["미확인 사항"],"source_notes":["울산시 공고(2026년): 사업 추진계획 확인"]}`;
+   const prompt=`[역할]\n당신은 KCC 울산 도료영업 Activity 보고서 편집 담당자다. 아래 조사 결과를 사용자가 선택한 기존 Activity 양식의 항목별로 정확하게 배치한다.\n\n[절대 원칙]\n- 선택된 양식과 항목명을 변경하지 않는다. 새로운 항목을 만들거나 다른 Activity 유형으로 바꾸지 않는다.\n- 조사 원문에 없는 사실·업체명·담당자·연락처·날짜·금액·물량을 만들어내지 않는다. 확인되지 않으면 빈 문자열로 둔다.\n- 반드시 요약형으로 작성한다. 각 입력칸은 핵심만 1~2문장, 가능하면 60자 이내로 쓴다. 장문 배경·일반론·반복 설명은 제외한다.\n- 같은 사실을 여러 칸에 중복 입력하지 않는다. 한 칸에는 해당 항목에 필요한 내용만 쓴다.\n- Activity 보고서에는 URL·하이퍼링크를 절대 넣지 않는다. 출처는 기관·업체·문서명과 기준일, 확인한 핵심 사실만 source_notes에 짧게 기록한다.\n- 기존 입력값은 사용자가 덮어쓰기 선택을 하지 않는 한 유지한다.\n- 시장·테마 분석 전체를 옮기지 않는다. 선택한 Activity에 직접 필요한 결론과 영업행동만 추린다. progress와 planned는 각각 최대 3개, 항목당 한 문장, support_request는 핵심 요청 1개로 압축한다. 확인되지 않은 사항은 uncertainties에 짧게 남긴다.\n- JSON 외의 설명이나 Markdown 코드펜스를 출력하지 않는다.\n- 양식의 meta_fields가 있으면 해당 키만 meta 객체에 채운다.\n- 원문에 [Activity 반영용 핵심 통합 표]가 포함되어 있으면 표를 텍스트 요약으로 축약하거나 기존 list 표에 억지로 끼워 넣지 않는다. 표 내용은 별도 테마보고서 표 첨부 기능으로 보고서에 보존한다. Activity 양식의 기존 표와 열 구조가 정확히 일치하고 사용자가 해당 양식 입력란에 반영하려는 경우에만 list_rows를 사용한다. 새 양식·새 필드는 만들지 않는다. 기존 양식에는 테마보고서의 핵심 결론과 실행사항만 요약한다. list_rows 예: {"1":[{"도장사양":"외부 수성","현장스펙/당사제품":"제품명","물량":"100","단위":"L"}]}.\n\n[사용자가 선택한 Activity 양식 및 기존 값]\n${JSON.stringify(schema)}\n\n[AI가 조사한 영업정보 원문]\n${material}\n\n[내부 참고자료: 사용자 Activity DB]\n${db}\n\n[반환 형식]\n아래 JSON 구조를 정확히 따른다. values 객체에는 위 양식 스키마에 존재하는 field id만 사용한다. kv·grid·list 모두 field id를 그대로 쓴다. 값은 문자열로 작성한다. 수식/합계 열은 제외한다. form.meta_fields에 제시된 키만 meta 객체에 넣는다. progress와 planned는 문자열 배열, support_request는 문자열, uncertainties는 확인이 필요한 사항 배열, source_notes는 출처 이름·기준일·핵심 근거를 담은 문자열 배열이다. URL은 출력하지 않는다.\n{"meta":{"act":"활동 내용"},"values":{"b0f1":"값"},"list_rows":{"1":[{"도장사양":"외부 수성","현장스펙/당사제품":"제품명"}]},"progress":["진행사항"],"planned":["예정사항"],"support_request":"지원요청","uncertainties":["미확인 사항"],"source_notes":["울산시 공고(2026년): 사업 추진계획 확인"]}`;
    byId('act-ai-map-prompt').value=prompt;say(`선택 양식 ${t.f.code} · ${t.f.o}의 항목과 내부 참고자료를 연결했습니다. 변환 요청문을 복사해 ChatGPT에 전달하세요.`);
   }catch(e){say(e.message||String(e))}
  });
@@ -2473,6 +2477,20 @@ ${source}`;
  byId('act-ai-clear').addEventListener('click',()=>{['act-ai-topic','act-ai-research-prompt','act-ai-material','act-ai-map-prompt','act-ai-response'].forEach(id=>byId(id).value='');byId('act-ai-preview').hidden=true;byId('act-ai-apply').disabled=true;pending=null;say('AI 조사·변환 입력창을 초기화했습니다. 저장된 Activity 보고서는 변경하지 않았습니다.')});
 })();
 
+window.addEventListener('activity-theme-table-save',async e=>{
+ const c=cur(),d=dat(c.f),rows=e.detail&&Array.isArray(e.detail.rows)?e.detail.rows:[];
+ if(!rows.length||!rows.some(r=>Array.isArray(r)&&r.some(v=>String(v??'').trim())))return toast('첨부할 표 내용이 없습니다');
+ const before=d.themeTable;
+ d.themeTable=rows.map(r=>r.map(v=>String(v??'').trim()));
+ if(!await sv()){d.themeTable=before;return}
+ render();toast('테마보고서 표를 현재 Activity 보고서에 첨부했습니다');
+});
+window.addEventListener('activity-theme-table-remove',async()=>{
+ const c=cur(),d=dat(c.f);if(!d.themeTable)return;
+ const before=d.themeTable;delete d.themeTable;
+ if(!await sv()){d.themeTable=before;return}
+ render();toast('테마보고서 표 첨부를 해제했습니다');
+});
 pdl();initReportStorage().then(()=>render());
 </script><script>if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
 <script id="activity-estimator-v41">
@@ -2635,6 +2653,14 @@ window.estView=estView;window.ActivityEstimator={get state(){return EST},snapsho
    host.innerHTML=`<div class="act-ai-table-work"><div class="act-ai-actions"><strong>핵심 통합 표</strong><button type="button" data-ai-copy-table="0">표 복사</button></div><div class="act-ai-edit-wrap"><table class="act-ai-edit-table"><thead><tr>${rows[0].map(c=>`<th contenteditable="true" spellcheck="false">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map(r=>`<tr>${r.map(c=>`<td contenteditable="true" spellcheck="false">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
  }
  $id('act-ai-table-convert')?.addEventListener('click',renderResearchTable);
+ $id('act-ai-table-attach')?.addEventListener('click',()=>{
+   const table=$id('act-ai-table-output')?.querySelector('table');
+   if(!table)return say('먼저 표 원문을 붙여넣고 표로 변환해 주세요.');
+   const rows=Array.from(table.querySelectorAll('tr')).map(tr=>Array.from(tr.querySelectorAll('th,td')).map(cell=>cell.innerText.trim()));
+   if(!rows.length||!rows[0].length)return say('첨부할 표 내용이 없습니다.');
+   window.dispatchEvent(new CustomEvent('activity-theme-table-save',{detail:{rows}}));
+   say('편집한 표를 현재 선택된 Activity 보고서에 별도 표로 첨부하도록 요청했습니다.');
+ });
  $id('act-ai-table-clear')?.addEventListener('click',()=>{$id('act-ai-table-source').value='';$id('act-ai-table-output').innerHTML='';});
  $id('act-ai-table-copy-all')?.addEventListener('click',()=>copyTableSet(Array.from($id('act-ai-table-output').querySelectorAll('table'))));
  $id('act-ai-table-output')?.addEventListener('click',e=>{const b=e.target.closest('[data-ai-copy-table]');if(!b)return;const table=$id('act-ai-table-output').querySelector('table');if(table)copyTableSet([table]);});
