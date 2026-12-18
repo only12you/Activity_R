@@ -737,14 +737,14 @@ html body #ti2 input.i:not([type=checkbox]):not([type=radio]):not([type=file]){f
    <textarea class="act-ai-area tall" id="act-ai-material" placeholder="테마보고서 조사 결과 전체를 붙여넣으세요. 핵심 결론, 통합 표, 수치 근거와 출처를 포함해도 됩니다."></textarea>
    <details class="act-ai-table-work">
     <summary>설명문을 표로 바꾸기 (선택)</summary>
-    <p class="act-ai-table-note">조사 결과를 바탕으로 표 요청문을 만들고 ChatGPT에 전달하세요. 표의 항목은 미리 정하지 않습니다. 내용에 맞는 핵심 통합 표 하나만 만들도록 합니다.</p>
+    <p class="act-ai-table-note">거래선과 제품을 중심으로 추진 배경, 실행 방법, 목표성과, 기대효과, 지원 요청을 간결한 표로 정리합니다.</p>
     <div class="act-ai-actions"><button type="button" id="act-ai-table-prompt-build" class="primary">표 정리 요청문 만들기</button><button type="button" id="act-ai-table-prompt-copy">표 요청문 복사</button></div>
     <label class="act-ai-label" for="act-ai-table-prompt">표 변환 요청문</label>
     <textarea id="act-ai-table-prompt" class="act-ai-area tall" placeholder="표 정리 요청문이 여기에 생성됩니다."></textarea>
    </details>
    <div class="act-ai-table-work">
-    <strong>조사 결과 핵심 표 만들기</strong>
-    <p class="act-ai-table-note">ChatGPT가 만든 핵심 통합 표를 붙여넣고 변환하세요. 셀을 수정한 뒤 현재 Activity 보고서에 별도 표로 첨부할 수 있습니다. 기존 양식의 입력 항목이나 표 구조는 변경하지 않습니다.</p>
+    <strong>거래선·제품별 추진전략 및 추진 계획</strong>
+    <p class="act-ai-table-note">ChatGPT가 작성한 거래선·제품별 추진계획 표를 붙여넣고 변환하세요. 셀을 수정한 뒤 현재 Activity 보고서에 첨부할 수 있습니다.</p>
     <label class="act-ai-label" for="act-ai-table-source">표 원문 붙여넣기</label>
     <textarea id="act-ai-table-source" class="act-ai-area tall" placeholder="ChatGPT Markdown 표, Excel 표 또는 웹페이지 표를 붙여넣으세요. 붙여넣으면 자동으로 표로 변환됩니다."></textarea>
     <div class="act-ai-actions">
@@ -952,7 +952,7 @@ function build(c){const{st,f}=c,d=dat(f),R=[],add=(...x)=>R.push(x);let n=0;
    if(b.sum!=null){add({v:'합계',c:b.sum,t:'h'},{v:lsum(b,bi,d),t:'n'},...(b.cols.length>b.sum+1?[{v:'',c:b.cols.length-b.sum-1,t:'n'}]:[]))}}});
  [['진행',d.p],['예정',d.q]].forEach(([t,a])=>{n++;add({v:`${n}) ${t} 사항`,c:W,t:'S'});a.forEach((x,i)=>add({v:`${circ[i]||'-'} ${x}`,c:W,t:'x',h:hh(x)}))});
  const sr=supportItems(d).map(x=>String(x||'').trim()).filter(Boolean);n++;add({v:`${n}) 지원 요청`,c:W,t:'S'});if(sr.length)sr.forEach((x,i)=>add({v:`${circ[i]||'-'} ${x}`,c:W,t:'x',h:hh(x)}));else add({v:'',c:W,t:'x',h:hh('')});
- if(Array.isArray(d.themeTable)&&d.themeTable.length){n++;add({v:`${n}) 테마보고서 핵심 통합 표`,c:W,t:'S'});const rows=d.themeTable.filter(r=>Array.isArray(r));const cols=Math.max(1,...rows.map(r=>r.length));rows.forEach((row,ri)=>{let used=0;const cells=row.map((v,ci)=>{const span=cols>W?1:(ci===row.length-1?W-used:Math.max(1,Math.floor(W/cols)));used+=span;return{v:String(v??''),c:span,t:ri===0?'h':'tn',h:Math.max(30,hh(String(v??''))*1.25)}});add(...cells)})}
+ if(Array.isArray(d.themeTable)&&d.themeTable.length){n++;add({v:`${n}) 거래선·제품별 추진전략 및 추진 계획`,c:W,t:'S'});const rows=d.themeTable.filter(r=>Array.isArray(r));const cols=Math.max(1,...rows.map(r=>r.length));rows.forEach((row,ri)=>{let used=0;const cells=row.map((v,ci)=>{const span=cols>W?1:(ci===row.length-1?W-used:Math.max(1,Math.floor(W/cols)));used+=span;return{v:String(v??''),c:span,t:ri===0?'h':'tn',h:Math.max(30,hh(String(v??''))*1.25)}});add(...cells)})}
  return R}
 const bd={style:'thin',color:{rgb:'000000'}},BB={top:bd,bottom:bd,left:bd,right:bd},AL={horizontal:'center',vertical:'center',wrapText:true};
 const ST={h:{font:{bold:true,sz:10},fill:{fgColor:{rgb:'D9D9D9'}},alignment:AL,border:BB},y:{font:{bold:true,sz:10},fill:{fgColor:{rgb:'FFFF00'}},alignment:AL,border:BB},n:{font:{sz:10},alignment:AL,border:BB},tn:{font:{sz:10,color:{rgb:'202833'}},fill:{fgColor:{rgb:'F7F9FC'}},alignment:{horizontal:'left',vertical:'top',wrapText:true},border:BB},
@@ -1039,7 +1039,7 @@ function modelA(c){const{st,f}=c,d=dat(f),b=f.bl[0],m=f.bl[1],H=[],C=[],O=[],nr=
  const si=m.sum,sq=xc.slice(0,si).reduce((a,x)=>a+x[1],0),ss=xc[si][1];r=nr(22);put(r,0,sq,'합계','h');put(r,sq,ss,lsum(m,1,d),'n');if(11-sq-ss>0)put(r,sq+ss,11-sq-ss,'','n');O.push([m0,0,H.length-1,10]);
  const tail=(n,t,a)=>{nr(8);const r=nr(18);put(r,0,11,`${n}) ${t}`,'S');const L=a.slice();while(L.length<2)L.push('');L.forEach((x,i)=>{const rr=nr(Math.max(16,hh(x)));put(rr,0,11,`${circ[i]||'-'} ${x}`,'x')})};
  tail(3,'진행 사항',d.p);tail(4,'예정 사항',d.q);nr(8);r=nr(18);put(r,0,11,'5) 지원 요청','S');supportItems(d).map(x=>String(x||'').trim()).filter(Boolean).forEach((x,i)=>{r=nr(Math.max(16,hh(x)));put(r,0,11,`${circ[i]||'-'} ${x}`,'x')});
- if(Array.isArray(d.themeTable)&&d.themeTable.length){nr(8);r=nr(20);put(r,0,11,'6) 테마보고서 핵심 통합 표','S');const rows=d.themeTable.filter(x=>Array.isArray(x)),cols=Math.max(1,...rows.map(x=>x.length));rows.forEach((row,ri)=>{const rr=nr(Math.max(24,...row.map(v=>hh(String(v??'')))));let q=0;row.forEach((v,ci)=>{const span=cols>11?1:(ci===row.length-1?11-q:Math.max(1,Math.floor(11/cols)));put(rr,q,span,String(v??''),ri===0?'h':'n');q+=span})});}
+ if(Array.isArray(d.themeTable)&&d.themeTable.length){nr(8);r=nr(20);put(r,0,11,'6) 거래선·제품별 추진전략 및 추진 계획','S');const rows=d.themeTable.filter(x=>Array.isArray(x)),cols=Math.max(1,...rows.map(x=>x.length));rows.forEach((row,ri)=>{const rr=nr(Math.max(24,...row.map(v=>hh(String(v??'')))));let q=0;row.forEach((v,ci)=>{const span=cols>11?1:(ci===row.length-1?11-q:Math.max(1,Math.floor(11/cols)));put(rr,q,span,String(v??''),ri===0?'h':'n');q+=span})});}
  const tableCols=Array.isArray(d.themeTable)?Math.max(0,...d.themeTable.filter(Array.isArray).map(x=>x.length)):0;return{n:Math.max(11,tableCols),cw:Math.max(7,105/Math.max(11,tableCols)),H,C,O,img:d.ph?{src:d.ph,c0:6,c1:10,r0:t0+1,r1:t1}:null}}
 const mdl=c=>c.f.bl[0].xr?modelA(c):modelG(c);
 function prevM(M){return `<div class="xg" style="grid-template-columns:repeat(${M.n},1fr);grid-template-rows:${M.H.map(h=>`minmax(${Math.round(h*1.33)}px,auto)`).join(' ')}">`+M.C.map(x=>`<div class="g${x.t}" style="grid-row:${x.r+1}/span ${x.rs};grid-column:${x.c+1}/span ${x.cs}">${x.img?`<img src="${x.img}" alt="">`:esc(x.v)}</div>`).join('')+'</div>'}
@@ -2402,7 +2402,7 @@ function obTxt(d,b){const t=String(S.obv||'').trim();if(!t){toast('개요판 내
 
 시장 규모, 실제 자재 수요, 경쟁·공급 구조, 현재 적용 현황, 적용 효과, KCC 공략 기회, 예상 매출과 실행 방안을 주제에 맞게 확인하라. 공식 자료와 원문을 우선하고 핵심 수치에는 기준연도·단위·산식·출처명을 붙여라. 사실·계산·추정·미확인을 구분하고 근거 없는 수치는 만들지 마라.
 
-출력은 임원 보고용 테마보고서로 작성하라. 먼저 핵심 결론을 2~3문장으로 제시하고, 이어서 조사 주제에 가장 적합한 열 제목과 행 구성을 스스로 설계한 핵심 통합 표를 반드시 하나 작성하라. 표는 Markdown 표 형식으로 출력하고 코드펜스나 이미지로 감싸지 마라. 표의 열은 의사결정에 필요한 정보만 포함하며, 주제와 무관한 고정 항목을 억지로 넣지 마라. 수치에는 단위·기준시점·산식·출처를 표시하고, 사실·계산·추정·미확인을 명확히 구분하라. 실행계획은 담당 대상·실행 행동·시기·기대효과가 드러나게 작성하라. 표는 보고서에 바로 붙여넣을 수 있도록 4~7개 열, 핵심 행 5~12개 이내로 구성하라(자료가 부족하면 더 적게). 셀은 한두 구절 또는 짧은 문장으로 작성하고 한 셀에 설명문을 길게 쓰지 마라. 표 아래에는 실행 우선순위만 최대 3개로 제시하라. 중복·일반론·장황한 설명은 제외하라.`
+출력은 임원 보고용 테마보고서로 작성하라. 먼저 핵심 결론을 2~3문장으로 제시하고, 이어서 조사 주제에 가장 적합한 열 제목과 행 구성을 스스로 설계한 핵심 통합 표를 반드시 하나 작성하라. 표는 Markdown 표 형식으로 출력하고 코드펜스나 이미지로 감싸지 마라. 표의 열은 의사결정에 필요한 정보만 포함하며, 주제와 무관한 고정 항목을 억지로 넣지 마라. 수치에는 단위·기준시점·산식·출처를 표시하고, 사실·계산·추정·미확인을 명확히 구분하라. 실행계획은 담당 대상·실행 행동·시기·기대효과가 드러나게 작성하라. 표 제목은 반드시 “거래선·제품별 추진전략 및 추진 계획”으로 작성하라. 표는 거래선과 제품을 식별할 수 있게 하고, 다음 흐름을 반영하라: 기(현황·문제 및 추진 배경) → 승(거래선별 제품 적용 및 구체적 실행 방법·일정) → 전(확보할 결과·수치 목표 및 영업 효과) → 결(성과 달성에 필요한 본사·기술·가격·샘플·인력 지원 및 제안). 권장 열은 거래선, 적용 제품, 현황·추진 배경, 추진전략 및 추진 계획, 목표 결과·기대효과, 지원·제안사항이다. 거래선·제품별로 행을 구성하고, 같은 거래선이라도 제품이나 실행계획이 다르면 행을 분리하라. 각 셀은 짧고 구체적으로 작성하며 무엇을/어떻게/언제/어떤 결과를 얻는지 드러내라. 근거가 없는 목표 수치나 지원사항은 만들지 말고 ‘협의 필요’ 또는 ‘미확인’으로 표시하라. 장황한 서술·일반론·중복 설명은 제외하라.`
   :`KCC 울산 도료 영업 관점에서 아래 주제의 실제 영업기회를 조사하라.
 
 주제: ${topic}
