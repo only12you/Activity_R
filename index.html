@@ -670,6 +670,7 @@ html body #ti2 input.i:not([type=checkbox]):not([type=radio]):not([type=file]){f
 
 </style>
 
+<style id="activity-ai-kind-style">.act-ai-kind{font-size:11px;line-height:1.5;background:var(--in,#f5f7fb);border-radius:11px;padding:9px 10px;margin-top:8px}.act-ai-kind b{display:block;margin-top:4px}.act-ai-kind a{color:var(--ac,#3f8f6f)}.act-ai-edit-table td,.act-ai-edit-table th{white-space:pre-wrap}</style>
 <style id="activity-estimator-style">.est-wrap{display:flex;flex-direction:column;gap:12px}.est-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:4px 2px}.est-top b{font-size:17px}.est-top small{display:block;color:var(--mu);font-size:12px;margin-top:4px}.est-tag{font-size:10px;color:var(--ac);background:var(--in);padding:5px 8px;border-radius:20px;white-space:nowrap}.est-card{background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:10px}.est-card label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mu);font-weight:650}.est-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.est-actions{display:flex;flex-wrap:wrap;gap:7px}.est-actions button{background:var(--in);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700}.est-actions .danger{color:#c34b55}.est-sec{display:flex;justify-content:space-between;align-items:center}.est-sec span{font-size:11px;color:var(--mu)}.est-row{padding:11px 0;border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:8px}.est-rowhead b{display:block;font-size:13px}.est-rowhead small,.est-source{display:block;color:var(--mu);font-size:10.5px;margin-top:3px}.est-result{display:flex;justify-content:space-between;gap:8px;background:var(--in);border-radius:9px;padding:9px;font-size:11px}.est-result b{display:block;color:var(--ac);font-size:13px;margin-top:2px}.est-total{border-top:1px solid var(--ln);padding-top:12px;display:flex;justify-content:space-between;gap:8px;font-size:12px}.est-total b{display:block;font-size:17px;color:var(--ac);margin-top:3px}.est-note,.est-empty,.est-warn{font-size:11px;line-height:1.55;color:var(--mu);margin:0}.est-warn{color:#b66b28;background:#fff5e8;padding:8px;border-radius:8px}.est-empty{text-align:center;padding:20px}.est-wrap .i{min-width:0}/* AI 도우미 요약형 화면 */
 #act-ai-sheet .act-ai-note{margin:2px 0 8px}
 #act-ai-sheet .act-ai-step{padding:10px;margin:8px 0}
@@ -708,7 +709,7 @@ html body #ti2 input.i:not([type=checkbox]):not([type=radio]):not([type=file]){f
 <div id="st"></div>
 <div class="cd" id="cd"></div>
 <div class="bar"><button class="b1" data-a="pr"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM9 12h6M9 16h6"/></svg>보고서 미리보기</button><button class="b2" data-a="dn"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-4 5 5 5-5M5 20h14"/></svg>보고서 다운로드</button></div>
-<div id="md" hidden><div class="mh"><span>보고서 미리보기</span><button data-a="cl">닫기</button></div><div class="sheet" id="sh"></div></div>
+<div id="md" hidden><div class="mh"><span>보고서 미리보기</span><button type="button" onclick="copyReport()" style="margin-left:auto;margin-right:8px">표 복사</button><button data-a="cl">닫기</button></div><div class="sheet" id="sh"></div></div>
 <div id="an" hidden><div class="mh"><span>공정 분석</span><button data-a="ac">닫기</button></div><div class="anb" id="anb"></div></div>
 <div id="ts" hidden></div>
 
@@ -725,7 +726,7 @@ html body #ti2 input.i:not([type=checkbox]):not([type=radio]):not([type=file]){f
 예: 현대중공업 MMA 바닥재 시장 적용 효과 및 연간 자재시장 분석"></textarea>
    <p class="act-ai-table-note">긴 프롬프트를 따로 만들 필요 없습니다. AI가 시장 규모·적용 현황·적용 효과·매출기회·실행전략 표를 구성합니다.</p>
    <label class="act-ai-label" for="act-ai-style">조사·분석 보고 스타일</label>
-   <select class="act-ai-select" id="act-ai-style"><option value="theme">테마 전략보고서 (표 중심)</option><option value="field">실전 영업기회 보고서</option></select>
+   <select class="act-ai-select" id="act-ai-style"><option value="theme">거래선·제품 추진전략</option><option value="field">건축·공공공사 착공·발주</option><option value="apt">공동주택 재도장</option><option value="plant">산업설비·조선 투자 (중방식·바닥)</option><option value="size">시장 규모·수급</option><option value="reg">규제·기준 (VOC 등)</option></select><div id="act-ai-kind" class="act-ai-kind"></div>
    <div class="act-ai-actions"><button type="button" id="act-ai-research-build" class="primary">테마 보고서 요청문 만들기</button><button type="button" id="act-ai-research-copy">요청문 복사</button></div>
    <label class="act-ai-label" for="act-ai-research-prompt">조사 요청문</label>
    <textarea class="act-ai-area" id="act-ai-research-prompt" placeholder="조사 요청문이 여기에 생성됩니다."></textarea>
@@ -743,7 +744,7 @@ html body #ti2 input.i:not([type=checkbox]):not([type=radio]):not([type=file]){f
     <textarea id="act-ai-table-prompt" class="act-ai-area tall" placeholder="표 정리 요청문이 여기에 생성됩니다."></textarea>
    </details>
    <div class="act-ai-table-work">
-    <strong>거래선·제품별 추진전략 및 추진 계획</strong>
+    <strong id="act-ai-table-title">거래선·제품별 추진전략 및 추진 계획</strong>
     <p class="act-ai-table-note">ChatGPT가 작성한 거래선·제품별 추진계획 표를 붙여넣고 변환하세요. 셀을 수정한 뒤 현재 Activity 보고서에 첨부할 수 있습니다.</p>
     <label class="act-ai-label" for="act-ai-table-source">표 원문 붙여넣기</label>
     <textarea id="act-ai-table-source" class="act-ai-area tall" placeholder="ChatGPT Markdown 표, Excel 표 또는 웹페이지 표를 붙여넣으세요. 붙여넣으면 자동으로 표로 변환됩니다."></textarea>
@@ -952,7 +953,7 @@ function build(c){const{st,f}=c,d=dat(f),R=[],add=(...x)=>R.push(x);let n=0;
    if(b.sum!=null){add({v:'합계',c:b.sum,t:'h'},{v:lsum(b,bi,d),t:'n'},...(b.cols.length>b.sum+1?[{v:'',c:b.cols.length-b.sum-1,t:'n'}]:[]))}}});
  [['진행',d.p],['예정',d.q]].forEach(([t,a])=>{n++;add({v:`${n}) ${t} 사항`,c:W,t:'S'});a.forEach((x,i)=>add({v:`${circ[i]||'-'} ${x}`,c:W,t:'x',h:hh(x)}))});
  const sr=supportItems(d).map(x=>String(x||'').trim()).filter(Boolean);n++;add({v:`${n}) 지원 요청`,c:W,t:'S'});if(sr.length)sr.forEach((x,i)=>add({v:`${circ[i]||'-'} ${x}`,c:W,t:'x',h:hh(x)}));else add({v:'',c:W,t:'x',h:hh('')});
- if(Array.isArray(d.themeTable)&&d.themeTable.length){n++;add({v:`${n}) 거래선·제품별 추진전략 및 추진 계획`,c:W,t:'S'});const rows=d.themeTable.filter(r=>Array.isArray(r));const cols=Math.max(1,...rows.map(r=>r.length));rows.forEach((row,ri)=>{let used=0;const cells=row.map((v,ci)=>{const span=cols>W?1:(ci===row.length-1?W-used:Math.max(1,Math.floor(W/cols)));used+=span;return{v:String(v??''),c:span,t:ri===0?'h':'tn',h:Math.max(30,hh(String(v??''))*1.25)}});add(...cells)})}
+ if(Array.isArray(d.themeTable)&&d.themeTable.length){n++;add({v:`${n}) ${d.themeTitle||'거래선·제품별 추진전략 및 추진 계획'}`,c:W,t:'S'});const rows=d.themeTable.filter(r=>Array.isArray(r));themeLayout(rows,W).forEach((row,ri)=>add(...row.cells.map(x=>({v:x.v,c:x.s,t:ri===0?'h':'tn',h:row.h}))))}
  return R}
 const bd={style:'thin',color:{rgb:'000000'}},BB={top:bd,bottom:bd,left:bd,right:bd},AL={horizontal:'center',vertical:'center',wrapText:true};
 const ST={h:{font:{bold:true,sz:10},fill:{fgColor:{rgb:'D9D9D9'}},alignment:AL,border:BB},y:{font:{bold:true,sz:10},fill:{fgColor:{rgb:'FFFF00'}},alignment:AL,border:BB},n:{font:{sz:10},alignment:AL,border:BB},tn:{font:{sz:10,color:{rgb:'202833'}},fill:{fgColor:{rgb:'F7F9FC'}},alignment:{horizontal:'left',vertical:'top',wrapText:true},border:BB},
@@ -1039,8 +1040,21 @@ function modelA(c){const{st,f}=c,d=dat(f),b=f.bl[0],m=f.bl[1],H=[],C=[],O=[],nr=
  const si=m.sum,sq=xc.slice(0,si).reduce((a,x)=>a+x[1],0),ss=xc[si][1];r=nr(22);put(r,0,sq,'합계','h');put(r,sq,ss,lsum(m,1,d),'n');if(11-sq-ss>0)put(r,sq+ss,11-sq-ss,'','n');O.push([m0,0,H.length-1,10]);
  const tail=(n,t,a)=>{nr(8);const r=nr(18);put(r,0,11,`${n}) ${t}`,'S');const L=a.slice();while(L.length<2)L.push('');L.forEach((x,i)=>{const rr=nr(Math.max(16,hh(x)));put(rr,0,11,`${circ[i]||'-'} ${x}`,'x')})};
  tail(3,'진행 사항',d.p);tail(4,'예정 사항',d.q);nr(8);r=nr(18);put(r,0,11,'5) 지원 요청','S');supportItems(d).map(x=>String(x||'').trim()).filter(Boolean).forEach((x,i)=>{r=nr(Math.max(16,hh(x)));put(r,0,11,`${circ[i]||'-'} ${x}`,'x')});
- if(Array.isArray(d.themeTable)&&d.themeTable.length){nr(8);r=nr(20);put(r,0,11,'6) 거래선·제품별 추진전략 및 추진 계획','S');const rows=d.themeTable.filter(x=>Array.isArray(x)),cols=Math.max(1,...rows.map(x=>x.length));rows.forEach((row,ri)=>{const rr=nr(Math.max(24,...row.map(v=>hh(String(v??'')))));let q=0;row.forEach((v,ci)=>{const span=cols>11?1:(ci===row.length-1?11-q:Math.max(1,Math.floor(11/cols)));put(rr,q,span,String(v??''),ri===0?'h':'n');q+=span})});}
+ if(Array.isArray(d.themeTable)&&d.themeTable.length){nr(8);r=nr(20);put(r,0,11,`6) ${d.themeTitle||'거래선·제품별 추진전략 및 추진 계획'}`,'S');const rows=d.themeTable.filter(x=>Array.isArray(x));themeLayout(rows,11).forEach((row,ri)=>{const rr=nr(row.h);let q=0;row.cells.forEach(x=>{put(rr,q,x.s,x.v,ri===0?'h':'n');q+=x.s})});}
  const tableCols=Array.isArray(d.themeTable)?Math.max(0,...d.themeTable.filter(Array.isArray).map(x=>x.length)):0;return{n:Math.max(11,tableCols),cw:Math.max(7,105/Math.max(11,tableCols)),H,C,O,img:d.ph?{src:d.ph,c0:6,c1:10,r0:t0+1,r1:t1}:null}}
+function themeLayout(rows,W){const cols=Math.max(1,...rows.map(r=>r.length)),len=Array.from({length:cols},(_,i)=>Math.max(1,...rows.map(r=>String(r[i]??'').length))),span=Array(cols).fill(cols>=W?1:Math.floor(W/cols));let rem=cols>=W?0:W-span[0]*cols;while(rem-->0){let b=0;for(let i=1;i<cols;i++)if(len[i]/span[i]>len[b]/span[b])b=i;span[b]++}return rows.map(r=>{const cells=span.map((s,i)=>({v:String(r[i]??''),s}));const h=Math.max(24,...cells.map(c=>c.v.split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/(c.s*5))),0)*14+8));return{h,cells}})}
+const clipEsc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const clipCell=(v,head,extra='',attr='',inner)=>`<td${attr} style="border:.5pt solid #000;padding:3px 5px;vertical-align:middle;word-break:break-all;mso-number-format:'\@';${head?'background:#d9d9d9;font-weight:bold;text-align:center;':''}${extra}">${inner??clipEsc(v).replace(/\n/g,'<br style="mso-data-placement:same-cell">')}</td>`;
+const clipTable=(widths,body)=>`<table border="1" cellspacing="0" cellpadding="0" width="640" style="border-collapse:collapse;table-layout:fixed;width:640px;font-family:'맑은 고딕',sans-serif;font-size:9pt"><colgroup>${widths.map(w=>`<col width="${Math.round(w*6.4)}">`).join('')}</colgroup>${body}</table>`;
+async function clipWrite(html,plain){const full='<html><head><meta charset="utf-8"></head><body>'+html+'</body></html>';
+ try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([full],{type:'text/html'}),'text/plain':new Blob([plain],{type:'text/plain'})})]);return true}catch(e){}
+ const h=ev=>{ev.clipboardData.setData('text/html',full);ev.clipboardData.setData('text/plain',plain);ev.preventDefault()};document.addEventListener('copy',h);
+ const ta=document.createElement('textarea');ta.value=plain;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();document.removeEventListener('copy',h);return ok}
+async function copyReport(){const M=mdl(cur()),used=new Set(),rows=M.H.map(()=>[]),text=M.H.map(()=>[]);
+ M.C.forEach(x=>{for(let i=0;i<x.rs;i++)for(let j=0;j<x.cs;j++)used.add((x.r+i)+'.'+(x.c+j));rows[x.r][x.c]=x;text[x.r][x.c]=String(x.v??'').replace(/[\t\n]+/g,' ')});
+ const body=rows.map((row,r)=>{let out='';for(let c=0;c<M.n;c++){const x=row[c];if(x){const attr=(x.cs>1?` colspan="${x.cs}"`:'')+(x.rs>1?` rowspan="${x.rs}"`:''),css=x.t==='T'?'font-size:13pt;font-weight:bold;text-align:center;':x.t==='S'?'font-weight:bold;':x.t==='x'?'text-align:left;':'text-align:center;';out+=clipCell(x.v,x.t==='h'||x.t==='y',css,attr,x.img?`<img src="${x.img}" width="${Math.round(640*x.cs/M.n)-12}">`:undefined)}else if(!used.has(r+'.'+c))out+=clipCell('',false,'border:none;')}return `<tr height="${Math.round(M.H[r]*1.33)}">${out}</tr>`}).join('');
+ const plain=text.map(r=>Array.from({length:M.n},(_,i)=>r[i]||'').join('\t')).join('\r\n');
+ toast(await clipWrite(clipTable(Array(M.n).fill(100/M.n),body),plain)?'보고서 표를 복사했습니다':'복사하지 못했습니다. 보고서 다운로드를 이용해 주세요')}
 const mdl=c=>c.f.bl[0].xr?modelA(c):modelG(c);
 function prevM(M){return `<div class="xg" style="grid-template-columns:repeat(${M.n},1fr);grid-template-rows:${M.H.map(h=>`minmax(${Math.round(h*1.33)}px,auto)`).join(' ')}">`+M.C.map(x=>`<div class="g${x.t}" style="grid-row:${x.r+1}/span ${x.rs};grid-column:${x.c+1}/span ${x.cs}">${x.img?`<img src="${x.img}" alt="">`:esc(x.v)}</div>`).join('')+'</div>'}
 async function dl(){const c=cur(),M=mdl(c);if(!window.ExcelJS){toast('엑셀 도구를 불러오지 못했습니다');return}
@@ -2330,6 +2344,14 @@ function obTxt(d,b){const t=String(S.obv||'').trim();if(!t){toast('개요판 내
 
 
 /* ===== AI 영업정보 → 사용자가 선택한 Activity 양식 매핑 v45 ===== */
+const AIKIND={
+theme:{name:'거래선·제품 추진전략',title:'거래선·제품별 추진전략 및 추진 계획',can:'거래선의 공시·공고·보도자료, 적용 부위와 제품 사양, 공사·투자 일정',cannot:'거래선별 구매량, KCC·경쟁사 점유율, 납품단가, 구매 담당자',cols:'거래선, 적용 제품, 현황·추진 배경, 추진전략 및 계획, 목표·기대효과, 지원·제안, 근거등급',src:[['DART','https://dart.fss.or.kr'],['나라장터','https://www.g2b.go.kr']]},
+field:{name:'건축·공공공사 착공·발주',title:'공사·발주 영업기회 및 접근 계획',can:'인허가의 대지위치·주용도·연면적·허가일·착공(예정)일, 공공공사 사전규격·입찰공고·낙찰업체',cannot:'도장 하도급 업체, 적용 예정 도료 브랜드, 자재 발주 시점과 물량',cols:'사업명, 위치, 발주처·시공사, 진행단계·예정일, 도장 부위, 지금 할 행동, 근거등급',src:[['건축HUB','https://www.hub.go.kr'],['나라장터','https://www.g2b.go.kr']]},
+apt:{name:'공동주택 재도장',title:'공동주택 재도장 대상 및 접근 계획',can:'K-apt 단지 기본정보(세대수·동수·사용승인일), 도장·방수 입찰공고와 낙찰 결과',cannot:'입주자대표회의 검토 상황, 예산 확정 여부, 선호 브랜드, 실제 도장면적',cols:'단지명, 위치, 세대수·사용승인일, 입찰·낙찰 현황, 예상 시기, 지금 할 행동, 근거등급',src:[['K-apt','https://www.k-apt.go.kr']]},
+plant:{name:'산업설비·조선 투자',title:'산업설비·조선 투자 영업기회',can:'상장사의 신규 시설투자 공시(금액·기간), 사업보고서, 공공발주 공고, 기업 보도자료',cannot:'도장 사양·승인 도료, 협력 도장업체, 도료 구매량, 벤더 등록 조건',cols:'기업·사업장, 투자·공사 내용, 금액·기간, 예상 도장 부위, 접근 대상, 지금 할 행동, 근거등급',src:[['DART','https://dart.fss.or.kr'],['나라장터','https://www.g2b.go.kr']]},
+size:{name:'시장 규모·수급',title:'시장 규모·수급 산정 근거',can:'광업·제조업 동향조사의 도료 생산·출하, 관세청 HS 3208·3209·3214 수출입, 산정 산식',cannot:'울산 지역·특정 제품군의 실제 사용량과 점유율 (공식 통계가 없으면 산식 추정)',cols:'구분, 수치·단위, 기준연도, 산식·가정, 출처, KCC 시사점, 근거등급',src:[['KOSIS','https://kosis.kr'],['관세청 무역통계','https://tradedata.go.kr']]},
+reg:{name:'규제·기준',title:'도료 규제·기준 변화와 대응',can:'대기환경보전법령의 도료 VOC 함유기준, 시행일, 입법·행정예고, 관련 KS',cannot:'거래선의 대응 현황과 대체 제품 검토 의사',cols:'법령·기준, 대상 도료, 변경 내용, 시행일, 해당 제품·거래선, 대응 행동, 근거등급',src:[['국가법령정보센터','https://www.law.go.kr'],['입법예고','https://opinion.lawmaking.go.kr']]}
+};
 (function(){
  const byId=id=>document.getElementById(id),panel=byId('act-ai-panel'),status=byId('act-ai-status');
  const say=m=>{if(status)status.textContent=m};
@@ -2393,23 +2415,34 @@ function obTxt(d,b){const t=String(S.obv||'').trim();if(!t){toast('개요판 내
   sections.push('※ 내부 DB는 사용자가 등록한 자료입니다. 검증 여부·출처·확인일을 그대로 존중하고, 빈 값은 추정하지 마세요. 관련성이 낮은 자료는 근거로 사용하지 마세요.');return sections.join('\n\n');
  }
 
+ const showKind=()=>{const k=AIKIND[byId('act-ai-style').value];byId('act-ai-table-title').textContent=k.title;byId('act-ai-kind').innerHTML=`<b>공개자료로 확인 가능</b><span>${k.can}</span><b>현장 확인이 필요</b><span>${k.cannot}</span><b>직접 조회처</b><span>${k.src.map(x=>`<a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join(' · ')}</span>`};
+ byId('act-ai-style').addEventListener('change',showKind);showKind();
  byId('act-ai-research-build').addEventListener('click',()=>{
   const topic=byId('act-ai-topic').value.trim();if(!topic)return say('조사 주제를 입력해 주세요.');
   const style=byId('act-ai-style').value;
+  const k=AIKIND[style];
+  const rule=`[근거 규칙]
+- 우선 조회처: ${k.src.map(x=>x[0]+' '+x[1]).join(' / ')}
+- 직접 열어 확인한 내용만 사실로 쓴다. 열람하지 못한 자료는 ‘직접조회 필요’와 조회처를 적는다.
+- 근거등급: A 공식 원문 확인 / B 원문 수치로 계산(산식 표시) / C 추정(이유 표시) / 미확인.
+- 공개자료로 확인하기 어려운 항목(${k.cannot})은 만들지 말고 ‘현장확인’으로 두고, 영업담당이 물어볼 질문을 적는다.
+- 표 아래에 근거 목록(자료명·기관·기준일·확인 내용·링크)을 붙인다.`;
   const prompt=style==='theme'?`KCC 울산 도료·건축자재 영업전략 관점에서 아래 주제를 조사하라.
 
 주제: ${topic}
 
 시장 규모, 실제 자재 수요, 경쟁·공급 구조, 현재 적용 현황, 적용 효과, KCC 공략 기회, 예상 매출과 실행 방안을 주제에 맞게 확인하라. 공식 자료와 원문을 우선하고 핵심 수치에는 기준연도·단위·산식·출처명을 붙여라. 사실·계산·추정·미확인을 구분하고 근거 없는 수치는 만들지 마라.
 
-출력은 임원 보고용 테마보고서로 작성하라. 먼저 핵심 결론을 2~3문장으로 제시하고, 이어서 조사 주제에 가장 적합한 열 제목과 행 구성을 스스로 설계한 핵심 통합 표를 반드시 하나 작성하라. 표는 Markdown 표 형식으로 출력하고 코드펜스나 이미지로 감싸지 마라. 표의 열은 의사결정에 필요한 정보만 포함하며, 주제와 무관한 고정 항목을 억지로 넣지 마라. 수치에는 단위·기준시점·산식·출처를 표시하고, 사실·계산·추정·미확인을 명확히 구분하라. 실행계획은 담당 대상·실행 행동·시기·기대효과가 드러나게 작성하라. 표 제목은 반드시 “거래선·제품별 추진전략 및 추진 계획”으로 작성하라. 표는 거래선과 제품을 식별할 수 있게 하고, 다음 흐름을 반영하라: 기(현황·문제 및 추진 배경) → 승(거래선별 제품 적용 및 구체적 실행 방법·일정) → 전(확보할 결과·수치 목표 및 영업 효과) → 결(성과 달성에 필요한 본사·기술·가격·샘플·인력 지원 및 제안). 권장 열은 거래선, 적용 제품, 현황·추진 배경, 추진전략 및 추진 계획, 목표 결과·기대효과, 지원·제안사항이다. 거래선·제품별로 행을 구성하고, 같은 거래선이라도 제품이나 실행계획이 다르면 행을 분리하라. 각 셀은 짧고 구체적으로 작성하며 무엇을/어떻게/언제/어떤 결과를 얻는지 드러내라. 근거가 없는 목표 수치나 지원사항은 만들지 말고 ‘협의 필요’ 또는 ‘미확인’으로 표시하라. 장황한 서술·일반론·중복 설명은 제외하라.`
-  :`KCC 울산 도료 영업 관점에서 아래 주제의 실제 영업기회를 조사하라.
+출력은 임원 보고용 테마보고서로 작성하라. 먼저 핵심 결론을 2~3문장으로 제시하고, 이어서 조사 주제에 가장 적합한 열 제목과 행 구성을 스스로 설계한 핵심 통합 표를 반드시 하나 작성하라. 표는 Markdown 표 형식으로 출력하고 코드펜스나 이미지로 감싸지 마라. 표의 열은 의사결정에 필요한 정보만 포함하며, 주제와 무관한 고정 항목을 억지로 넣지 마라. 수치에는 단위·기준시점·산식·출처를 표시하고, 사실·계산·추정·미확인을 명확히 구분하라. 실행계획은 담당 대상·실행 행동·시기·기대효과가 드러나게 작성하라. 표 제목은 반드시 “거래선·제품별 추진전략 및 추진 계획”으로 작성하라. 표는 거래선과 제품을 식별할 수 있게 하고, 다음 흐름을 반영하라: 기(현황·문제 및 추진 배경) → 승(거래선별 제품 적용 및 구체적 실행 방법·일정) → 전(확보할 결과·수치 목표 및 영업 효과) → 결(성과 달성에 필요한 본사·기술·가격·샘플·인력 지원 및 제안). 권장 열은 거래선, 적용 제품, 현황·추진 배경, 추진전략 및 추진 계획, 목표 결과·기대효과, 지원·제안사항이다. 거래선·제품별로 행을 구성하고, 같은 거래선이라도 제품이나 실행계획이 다르면 행을 분리하라. 각 셀은 짧고 구체적으로 작성하며 무엇을/어떻게/언제/어떤 결과를 얻는지 드러내라. 근거가 없는 목표 수치나 지원사항은 만들지 말고 ‘협의 필요’ 또는 ‘미확인’으로 표시하라. 장황한 서술·일반론·중복 설명은 제외하라.\n\n${rule}`
+  :`KCC 울산 도료·건축자재 영업 관점에서 아래 주제를 조사하라. 조사 구분: ${k.name}
 
 주제: ${topic}
 
-공식 발주·인허가·기업 공지를 우선 확인하고 사업명, 위치, 발주처·시공사, 진행단계, 도료 적용부위, 예상시기, 접근 대상과 지금 할 행동을 파악하라. 근거가 있는 기회만 최대 5건 선정하고 사실·추정·미확인을 구분하라.
+확인할 내용: ${k.can}
 
-결과는 핵심 통합 표 하나와 우선 실행사항만 간결하게 작성하라. 출처 없는 정보와 근거 없는 수치는 만들지 마라.`;
+${rule}
+
+출력: 핵심 결론 2~3문장, 이어서 Markdown 표 하나(코드펜스 금지), 우선 실행사항 3개 이내. 표 제목은 “${k.title}”, 열은 ${k.cols}. 행은 근거가 있는 것만 최대 8개이며 자료가 부족하면 줄인다.`;
   byId('act-ai-research-prompt').value=prompt;say('핵심 조사 프롬프트를 만들었습니다. 복사해 ChatGPT에 전달하세요.');
  });
  async function copy(id){const el=byId(id),t=el.value||'';if(!t.trim()){say('먼저 요청문을 생성해 주세요.');return}try{await navigator.clipboard.writeText(t);say('요청문을 복사했습니다. ChatGPT에 붙여넣으세요.')}catch(e){el.focus();el.select();try{document.execCommand('copy');say('요청문을 복사했습니다.')}catch(_){say('복사에 실패했습니다. 입력창 내용을 직접 복사해 주세요.')}}}
@@ -2490,8 +2523,8 @@ window.addEventListener('activity-theme-table-save',async e=>{
  const c=cur(),d=dat(c.f),rows=e.detail&&Array.isArray(e.detail.rows)?e.detail.rows:[];
  if(!rows.length||!rows.some(r=>Array.isArray(r)&&r.some(v=>String(v??'').trim())))return toast('첨부할 표 내용이 없습니다');
  const before=d.themeTable;
- d.themeTable=rows.map(r=>r.map(v=>String(v??'').trim()));
- if(!await sv()){d.themeTable=before;return}
+ d.themeTable=rows.map(r=>r.map(v=>String(v??'').trim()));const beforeTitle=d.themeTitle;d.themeTitle=(e.detail&&e.detail.title)||d.themeTitle;
+ if(!await sv()){d.themeTable=before;d.themeTitle=beforeTitle;return}
  render();toast('테마보고서 표를 현재 Activity 보고서에 첨부했습니다');
 });
 window.addEventListener('activity-theme-table-remove',async()=>{
@@ -2618,19 +2651,19 @@ window.estView=estView;window.ActivityEstimator={get state(){return EST},snapsho
  const say=m=>{const status=$id('act-ai-status');if(status)status.textContent=m};
  async function copyTableSet(tables){
    if(!tables.length){say('복사할 표가 없습니다.');return;}
-   const htmlText=tables.map(t=>t.outerHTML).join('<br>');
-   const plain=tables.map(t=>Array.from(t.rows).map(r=>Array.from(r.cells).map(c=>c.innerText.trim()).join('\t')).join('\n')).join('\n\n');
-   try{
-     if(navigator.clipboard && window.ClipboardItem && navigator.clipboard.write){
-       await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([htmlText],{type:'text/html'}),'text/plain':new Blob([plain],{type:'text/plain'})})]);
-       say('표를 복사했습니다. Activity 또는 Excel에 붙여넣으세요.');
-     }else if(navigator.clipboard && navigator.clipboard.writeText){
-       await navigator.clipboard.writeText(plain);say('표 내용을 탭 구분 형식으로 복사했습니다. Activity 또는 Excel에 붙여넣으세요.');
-     }else{
-       const ta=document.createElement('textarea');ta.value=plain;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
-       const ok=document.execCommand('copy');ta.remove();if(!ok)throw new Error('copy failed');say('표 내용을 복사했습니다.');
-     }
-   }catch(e){say('복사 권한이 차단되었습니다. 표를 선택해 직접 복사해 주세요.');}
+   const grids=tables.map(t=>Array.from(t.rows).map(r=>Array.from(r.cells).map(c=>c.innerText.replace(/\r/g,'').replace(/\n+$/,'').trim())));
+   const html=grids.map(g=>{const n=Math.max(...g.map(r=>r.length)),w=Array.from({length:n},(_,i)=>Math.min(40,Math.max(6,...g.map(r=>(r[i]||'').length)))),sum=w.reduce((a,b)=>a+b,0);
+     return clipTable(w.map(x=>x/sum*100),g.map((r,ri)=>'<tr>'+Array.from({length:n},(_,i)=>clipCell(r[i]||'',ri===0)).join('')+'</tr>').join(''))}).join('<br>');
+   const plain=grids.map(g=>g.map(r=>r.map(v=>/[\t\n"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v).join('\t')).join('\r\n')).join('\r\n\r\n');
+   say(await clipWrite(html,plain)?'표를 복사했습니다. Excel·Word·메일에 붙여넣으세요.':'복사 권한이 차단되었습니다. 표를 선택해 직접 복사해 주세요.');
+ }
+ function parseTSV(text){
+   const rows=[];let row=[],cell='',q=false;
+   for(let i=0;i<text.length;i++){const ch=text[i];
+     if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
+     else if(ch==='"'&&!cell)q=true;else if(ch==='\t'){row.push(cell);cell=''}
+     else if(ch==='\n'){row.push(cell);if(row.length>1)rows.push(row);else if(rows.length)break;row=[];cell=''}else cell+=ch}
+   row.push(cell);if(row.length>1)rows.push(row);return rows;
  }
  function splitMarkdownRow(line){
    let t=String(line||'').trim();if(t.startsWith('|'))t=t.slice(1);if(t.endsWith('|'))t=t.slice(0,-1);
@@ -2648,7 +2681,7 @@ window.estView=estView;window.ActivityEstimator={get state(){return EST},snapsho
  function parseHTMLTable(html){
    if(!html||!/<table[\s>]/i.test(html))return [];
    try{const doc=new DOMParser().parseFromString(html,'text/html'),table=doc.querySelector('table');if(!table)return [];
-     const rows=Array.from(table.querySelectorAll('tr')).map(tr=>Array.from(tr.querySelectorAll('th,td')).map(c=>c.innerText||c.textContent||''));return cleanRows(rows);
+     const rows=[];Array.from(table.rows).forEach((tr,r)=>{rows[r]=rows[r]||[];let c=0;Array.from(tr.cells).forEach(td=>{while(rows[r][c]!==undefined)c++;td.querySelectorAll('br').forEach(x=>x.replaceWith('\n'));const v=(td.textContent||'').trim();for(let i=0;i<td.rowSpan;i++)for(let j=0;j<td.colSpan;j++){rows[r+i]=rows[r+i]||[];rows[r+i][c+j]=j?'':v}c+=td.colSpan})});return cleanRows(Array.from(rows,r=>Array.from(r||[],v=>v||'')));
    }catch(e){return []}
  }
  function parseResearchTable(raw){
@@ -2658,15 +2691,15 @@ window.estView=estView;window.ActivityEstimator={get state(){return EST},snapsho
    const flush=()=>{if(cur.length>1)blocks.push(cur);cur=[]};
    for(const line of lines){const t=line.trim();
      if(t.includes('|')){const row=splitMarkdownRow(t);if(!isSep(row)&&row.some(Boolean))cur.push(row);}
-     else if(t.includes('\t')){flush();const tab=[];let run=[];for(const ln of lines){if(ln.includes('\t'))run.push(ln.split('\t'));else{if(run.length>1)tab.push(...run);run=[]}}if(run.length>1)tab.push(...run);if(tab.length)blocks.push(tab);}
      else flush();
    }flush();
+   if(!blocks.some(b=>Math.max(...b.map(r=>r.length))>1)&&text.includes('\t')){const start=text.lastIndexOf('\n',text.indexOf('\t'))+1;blocks.push(parseTSV(text.slice(start)))}
    const candidate=blocks.find(b=>b.length>1&&Math.max(...b.map(r=>r.length))>1);
    if(!candidate)return [];
-   const rows=cleanRows(candidate);return rows.length>1?rows:[];
+   const rows=cleanRows(candidate.map(r=>r.map(v=>String(v).replace(/<br\s*\/?>/gi,'\n').replace(/\*\*/g,''))));return rows.length>1?rows:[];
  }
  function tableMarkdown(table){
-   const rows=Array.from(table.rows).map(r=>Array.from(r.cells).map(c=>c.innerText.trim().replace(/\|/g,'\\|')));
+   const rows=Array.from(table.rows).map(r=>Array.from(r.cells).map(c=>c.innerText.trim().replace(/\|/g,'\\|').replace(/\n+/g,'<br>')));
    if(!rows.length)return '';return [rows[0],rows[0].map(()=> '---'),...rows.slice(1)].map(r=>'| '+r.join(' | ')+' |').join('\n');
  }
  function renderResearchTable(inputRows){
@@ -2679,7 +2712,7 @@ window.estView=estView;window.ActivityEstimator={get state(){return EST},snapsho
  // 조사 결과 전체를 붙여넣은 경우에도 원문 안의 첫 번째 Markdown/TSV 표를 자동 추출
  $id('act-ai-material')?.addEventListener('paste',()=>setTimeout(()=>{
    const rows=parseResearchTable($id('act-ai-material').value);
-   if(rows.length){sourceBox.value=rows.map(r=>'| '+r.join(' | ')+' |').join('\n');renderResearchTable(rows);say('조사 결과에서 핵심 표를 자동으로 추출했습니다.');}
+   if(rows.length){sourceBox.value=rows.map(r=>'| '+r.map(v=>v.replace(/\n/g,'<br>')).join(' | ')+' |').join('\n');renderResearchTable(rows);say('조사 결과에서 핵심 표를 자동으로 추출했습니다.');}
  },0));
  sourceBox?.addEventListener('paste',e=>{
    const clip=e.clipboardData;if(!clip)return;
@@ -2694,7 +2727,7 @@ window.estView=estView;window.ActivityEstimator={get state(){return EST},snapsho
    if(!table)return say('먼저 표 원문을 붙여넣고 표로 변환해 주세요.');
    const rows=Array.from(table.querySelectorAll('tr')).map(tr=>Array.from(tr.querySelectorAll('th,td')).map(cell=>cell.innerText.trim()));
    if(!rows.length||!rows[0].length)return say('첨부할 표 내용이 없습니다.');
-   window.dispatchEvent(new CustomEvent('activity-theme-table-save',{detail:{rows}}));
+   window.dispatchEvent(new CustomEvent('activity-theme-table-save',{detail:{rows,title:$id('act-ai-table-title')?.textContent}}));
    say('편집한 표를 현재 선택된 Activity 보고서에 별도 표로 첨부하도록 요청했습니다.');
  });
  $id('act-ai-table-clear')?.addEventListener('click',()=>{$id('act-ai-table-source').value='';$id('act-ai-table-output').innerHTML='';});
